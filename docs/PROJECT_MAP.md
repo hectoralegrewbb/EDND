@@ -132,6 +132,13 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/config/descentSandbox.ts: layout diagnóstico profundo; MovementSandboxScene acepta layout opcional y aplica cámara de Phaser tras paso físico.
 - src/main.ts: selección de modo descent y diagnóstico de cámara; viewport y player intactos.
 
+### Stomp System (fase 3.1)
+
+- src/modules/combat/index.ts: API pública StompController, isStomp y contratos CombatRect, StompTarget, CombatSnapshot.
+- StompController.ts: clasificación geométrica del cruce y derrotas idempotentes; sin imports de otros módulos.
+- src/config/combatSandbox.ts: dos objetivos inmóviles de diagnóstico.
+- MovementSandboxScene: convierte snapshots de player a rectángulos y resuelve combate después de física. main presenta contador; modos anteriores conservados.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.
