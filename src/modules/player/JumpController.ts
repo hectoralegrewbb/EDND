@@ -18,9 +18,20 @@ export class JumpController {
     this.available = grounded;
   }
 
+  canJump(): boolean {
+    return this.available && (this.grounded || this.remainingMs > 1e-8);
+  }
+
+  beginExternalJump(speed: number, held: boolean): number {
+    this.available = false;
+    this.remainingMs = 0;
+    this.risingFromJump = held;
+    return held ? -speed : -Math.min(speed, this.cutSpeed);
+  }
+
   update(action: ActionState, velocityY: number, stepMs: number): number | undefined {
     let next: number | undefined;
-    if (action.pressed && this.available && (this.grounded || this.remainingMs > 1e-8)) {
+    if (action.pressed && this.canJump()) {
       this.available = false;
       this.remainingMs = 0;
       this.risingFromJump = true;

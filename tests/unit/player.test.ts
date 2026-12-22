@@ -5,13 +5,13 @@ import type { BodySnapshot, PlayerBody } from '../../src/modules/player';
 import { InputManager } from '../../src/modules/input';
 import type { InputSnapshot } from '../../src/modules/input';
 
-function fixture() {
+function fixture(grounded = true) {
   let state: BodySnapshot = {
     x: 64,
     y: 135,
     velocityX: 0,
     velocityY: 0,
-    grounded: true,
+    grounded,
     touchingLeft: false,
     touchingRight: false,
     touchingCeiling: false,
@@ -27,6 +27,7 @@ function fixture() {
     reset: (position) => {
       state = { ...state, ...position, velocityX: 0, velocityY: 0, grounded: false };
     },
+    setFallSpeedLimit: vi.fn(),
     dispose: vi.fn(),
   };
   const player = new PlayerController(body, playerConfig);
@@ -174,6 +175,94 @@ describe('variable jump and coyote time', () => {
     const invalidCoyote = { ...playerConfig, coyoteTimeMs: -1 };
     expect(() => new PlayerController(body, invalidCut)).toThrow(RangeError);
     expect(() => new PlayerController(body, invalidCoyote)).toThrow(RangeError);
+    player.dispose();
+  });
+});
+
+describe('wall mechanics', () => {
+  it('caps a downward wall slide only when holding toward the wall', () => {
+    const { player, body, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 200 });
+    player.syncContacts();
+    player.update(input(1));
+    expect(player.syncContacts()).toMatchObject({ velocityY: 65, wallSliding: true });
+    expect(body.setFallSpeedLimit).toHaveBeenLastCalledWith(65);
+    player.update(input(-1));
+    expect(body.setFallSpeedLimit).toHaveBeenLastCalledWith(null);
+    expect(player.syncContacts().wallSliding).toBe(false);
+    player.dispose();
+  });
+
+  it('jumps away from either side and preserves the launch for six steps', () => {
+    const { player, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 100 });
+    player.syncContacts();
+    player.update(input(1, true));
+    expect(player.syncContacts()).toMatchObject({
+      velocityX: -140,
+      velocityY: -260,
+      facing: -1,
+      wallJumping: true,
+    });
+    patch({ touchingRight: false });
+    player.syncContacts();
+    for (let i = 0; i < 5; i += 1) {
+      player.update(input(1, false, true));
+      expect(player.syncContacts().velocityX).toBe(-140);
+    }
+    player.update(input(1, false, true));
+    expect(player.syncContacts().velocityX).toBe(120);
+    patch({ touchingLeft: true, velocityY: 80 });
+    player.syncContacts();
+    player.update(input(-1, true));
+    expect(player.syncContacts()).toMatchObject({ velocityX: 140, velocityY: -260 });
+    player.dispose();
+  });
+
+  it('blocks repeated same-side wall jumps until landing', () => {
+    const { player, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 80 });
+    player.syncContacts();
+    player.update(input(1, true));
+    player.syncContacts();
+    for (let i = 0; i < 6; i += 1) player.update(input(0, false, true));
+    patch({ velocityY: 50 });
+    player.syncContacts();
+    player.update(input(1, true));
+    expect(player.syncContacts().velocityY).toBe(50);
+    patch({ grounded: true, velocityY: 0 });
+    player.syncContacts();
+    player.update(input(0));
+    patch({ grounded: false, touchingRight: false, velocityY: 50 });
+    player.syncContacts();
+    for (let i = 0; i < 6; i += 1) player.update(input(0));
+    patch({ touchingRight: true });
+    player.syncContacts();
+    player.update(input(1, true));
+    expect(player.syncContacts().velocityY).toBe(-260);
+    player.dispose();
+  });
+
+  it('keeps the normal jump when grounded at a wall', () => {
+    const { player, input, patch } = fixture();
+    patch({ touchingRight: true });
+    player.syncContacts();
+    player.update(input(1, true));
+    expect(player.syncContacts()).toMatchObject({ velocityX: 120, velocityY: -260 });
+    player.dispose();
+  });
+
+  it('cuts a short wall jump and rejects invalid wall speed', () => {
+    const { player, body, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 80 });
+    player.syncContacts();
+    player.update(input(1, true, false, true));
+    expect(player.syncContacts().velocityY).toBe(-130);
+    const invalid = {
+      ...playerConfig,
+      wall: { slideSpeed: 500, jumpSpeedX: 140, jumpSpeedY: 260, lockMs: 100 },
+    };
+    expect(() => new PlayerController(body, invalid)).toThrow(RangeError);
     player.dispose();
   });
 });

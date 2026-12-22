@@ -1,5 +1,6 @@
 import type { InputSnapshot } from '../input';
 import { JumpController } from './JumpController';
+import { WallController } from './WallController';
 import type {
   PlayerBody,
   PlayerConfig,
@@ -19,13 +20,24 @@ export function validatePlayerConfig(config: PlayerConfig): void {
   ];
   const cut = config.jumpCutSpeed ?? config.jumpSpeed;
   const coyote = config.coyoteTimeMs ?? 0;
+  const wall = config.wall;
   if (
     required.some((value) => !Number.isFinite(value) || value <= 0) ||
     !Number.isFinite(cut) ||
     cut <= 0 ||
     cut > config.jumpSpeed ||
     !Number.isFinite(coyote) ||
-    coyote < 0
+    coyote < 0 ||
+    (wall !== undefined &&
+      (!Number.isFinite(wall.slideSpeed) ||
+        wall.slideSpeed <= 0 ||
+        wall.slideSpeed > config.maxFallSpeed ||
+        !Number.isFinite(wall.jumpSpeedX) ||
+        wall.jumpSpeedX <= 0 ||
+        !Number.isFinite(wall.jumpSpeedY) ||
+        wall.jumpSpeedY <= 0 ||
+        !Number.isFinite(wall.lockMs) ||
+        wall.lockMs < 0))
   ) {
     throw new RangeError('Invalid player configuration');
   }
@@ -34,6 +46,9 @@ export function validatePlayerConfig(config: PlayerConfig): void {
 export class PlayerController {
   private readonly config: PlayerConfig;
   private readonly jump: JumpController;
+  private readonly wall: WallController | undefined;
+  private wallSliding = false;
+  private wallJumping = false;
   private facing: -1 | 1 = 1;
   private snapshot: PlayerSnapshot;
   private disposed = false;
@@ -43,7 +58,11 @@ export class PlayerController {
     config: PlayerConfig,
   ) {
     validatePlayerConfig(config);
-    this.config = Object.freeze({ ...config });
+    this.config = Object.freeze({
+      ...config,
+      ...(config.wall ? { wall: Object.freeze({ ...config.wall }) } : {}),
+    });
+    this.wall = config.wall ? new WallController(Object.freeze({ ...config.wall })) : undefined;
     this.snapshot = this.readSnapshot();
     this.jump = new JumpController(
       config.jumpSpeed,
@@ -58,17 +77,50 @@ export class PlayerController {
     let state: PlayerState;
     if (body.grounded) state = Math.abs(body.velocityX) > 0 ? 'running' : 'idle';
     else state = body.velocityY < 0 ? 'jumping' : 'falling';
-    return Object.freeze({ ...body, facing: this.facing, state });
+    return Object.freeze({
+      ...body,
+      facing: this.facing,
+      state,
+      wallSliding:
+        this.wallSliding &&
+        !body.grounded &&
+        body.velocityY >= 0 &&
+        (body.touchingLeft || body.touchingRight),
+      wallJumping: this.wallJumping && !body.grounded,
+    });
   }
 
   update(input: InputSnapshot, stepMs = 1000 / 60): void {
     if (this.disposed) return;
     if (!Number.isFinite(stepMs) || stepMs <= 0) return;
     const direction = input.moveX;
-    if (direction !== 0) this.facing = direction;
-    this.body.setVelocityX(direction * this.config.moveSpeed);
-    const velocity = this.jump.update(input.actions.jump, this.snapshot.velocityY, stepMs);
-    if (velocity !== undefined) this.body.setVelocityY(velocity);
+    const action = input.actions.jump;
+    const wall = this.wall?.update(
+      this.snapshot,
+      direction,
+      action.pressed && !this.jump.canJump(),
+      stepMs,
+    );
+    this.wallSliding = wall?.sliding ?? false;
+    this.wallJumping = wall?.launching ?? false;
+    const vx = wall?.velocityX ?? direction * this.config.moveSpeed;
+    if (vx !== 0) this.facing = vx < 0 ? -1 : 1;
+    this.body.setVelocityX(vx);
+
+    const settings = this.config.wall;
+    this.body.setFallSpeedLimit?.(this.wallSliding && settings ? settings.slideSpeed : null);
+    if (wall?.jumpDirection !== undefined && settings) {
+      this.body.setVelocityY(this.jump.beginExternalJump(settings.jumpSpeedY, action.held));
+      return;
+    }
+    const velocity = this.jump.update(action, this.snapshot.velocityY, stepMs);
+    if (velocity !== undefined) {
+      this.wallSliding = false;
+      this.body.setFallSpeedLimit?.(null);
+      this.body.setVelocityY(velocity);
+    } else if (this.wallSliding && settings && this.snapshot.velocityY > settings.slideSpeed) {
+      this.body.setVelocityY(settings.slideSpeed);
+    }
   }
 
   syncContacts(): PlayerSnapshot {
@@ -89,6 +141,10 @@ export class PlayerController {
       throw new RangeError('Invalid player position');
     }
     this.body.reset(position);
+    this.body.setFallSpeedLimit?.(null);
+    this.wall?.reset();
+    this.wallSliding = false;
+    this.wallJumping = false;
     this.facing = 1;
     this.snapshot = this.readSnapshot();
     this.jump.reset(false);

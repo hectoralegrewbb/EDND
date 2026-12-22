@@ -10,4 +10,10 @@ export const playerConfig: PlayerConfig = {
   maxFallSpeed: 320,
   bodyWidth: 12,
   bodyHeight: 18,
+  wall: {
+    slideSpeed: 65,
+    jumpSpeedX: 140,
+    jumpSpeedY: 260,
+    lockMs: 100,
+  },
 };
