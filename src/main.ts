@@ -1,6 +1,8 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
 import { combatSandboxConfig } from './config/combatSandbox';
 import type { CombatSnapshot, HealthSnapshot } from './modules/combat';
+import { enemySandboxConfig } from './config/enemySandbox';
+import type { EnemySnapshot } from './modules/enemies';
 import { healthSandboxConfig } from './config/healthSandbox';
 import { descentSandboxConfig } from './config/descentSandbox';
 import type { CameraSnapshot } from './modules/camera';
@@ -151,6 +153,20 @@ function renderHealth(snapshot: HealthSnapshot): void {
   }
 }
 
+function renderEnemies(snapshots: readonly EnemySnapshot[]): void {
+  const patrol = snapshots.find((enemy) => enemy.id === 'ledge-patrol');
+  markerElement.dataset.patrolCount = String(snapshots.length);
+  if (patrol) {
+    markerElement.dataset.patrolX = String(patrol.x);
+    markerElement.dataset.patrolDirection = String(patrol.direction);
+  }
+  const label = document.querySelector<HTMLElement>('#enemy-state');
+  if (label) {
+    label.hidden = false;
+    label.textContent = `Patrullas activas: ${snapshots.length}`;
+  }
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -212,16 +228,20 @@ async function bootstrap(): Promise<void> {
 
     const mode = new URLSearchParams(window.location.search).get('mode');
     const descent = mode === 'descent';
-    const health = mode === 'health';
+    const enemies = mode === 'enemies';
+    const health = mode === 'health' || enemies;
     const combat = mode === 'combat' || health;
     const movement = mode === 'movement' || descent || combat;
-    const layout = health
-      ? healthSandboxConfig
-      : combat
-        ? combatSandboxConfig
-        : descent
-          ? descentSandboxConfig
-          : movementSandboxConfig;
+    const layouts = {
+      enemies: enemySandboxConfig,
+      health: healthSandboxConfig,
+      combat: combatSandboxConfig,
+      descent: descentSandboxConfig,
+    };
+    const layout =
+      mode === 'enemies' || mode === 'health' || mode === 'combat' || mode === 'descent'
+        ? layouts[mode]
+        : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
     const displayConfig = movement
@@ -302,7 +322,9 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (health) {
+      if (enemies) {
+        statusElement.textContent = 'Enemy Sandbox 3.3 · patrullaje';
+      } else if (health) {
         statusElement.textContent = 'Combat Sandbox 3.2 · salud y daño';
       } else if (combat) {
         statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
@@ -338,6 +360,7 @@ async function bootstrap(): Promise<void> {
               }
             }
           : undefined,
+        enemies ? renderEnemies : undefined,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;

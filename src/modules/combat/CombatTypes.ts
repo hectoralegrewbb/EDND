@@ -28,3 +28,9 @@ export interface HealthSnapshot {
   readonly invulnerabilityRemainingMs: number;
   readonly dead: boolean;
 }
+
+/** Horizontal movement of a registered target during the current simulation step. */
+export interface TargetPosition {
+  readonly id: string;
+  readonly x: number;
+}

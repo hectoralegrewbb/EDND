@@ -60,6 +60,8 @@ Modo `?mode=combat`: sandbox técnico de stomp, dos objetivos estáticos y conta
 
 Modo `?mode=health`: salud diagnóstica, daño por contacto, inmunidad temporal, muerte y reinicio explícito. Conserva el modo combat de stomp aislado.
 
+Modo `?mode=enemies`: enemigos patrulleros de geometría provisional, límites de plataforma, stomp y daño de contacto. Disponible tras validación.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.

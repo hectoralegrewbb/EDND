@@ -1,3 +1,4 @@
+import type { PatrolConfig } from '../modules/enemies';
 import type { HealthConfig, StompTarget } from '../modules/combat';
 import type { VerticalCameraConfig } from '../modules/camera';
 import type { Size } from '../modules/viewport';
@@ -20,6 +21,7 @@ export interface MovementSandboxLayout {
   readonly camera?: VerticalCameraConfig;
   readonly stompTargets?: readonly StompTarget[];
   readonly health?: HealthConfig;
+  readonly patrols?: readonly PatrolConfig[];
 }
 
 export const movementSandboxConfig = {

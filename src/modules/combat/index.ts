@@ -6,4 +6,5 @@ export type {
   HealthConfig,
   HealthSnapshot,
   StompTarget,
+  TargetPosition,
 } from './CombatTypes';
