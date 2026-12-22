@@ -259,7 +259,9 @@ async function bootstrap(): Promise<void> {
         suspended: 'Simulación suspendida',
         disposed: 'Simulación finalizada',
       };
-      lifecycleStatus.textContent = gameOver ? 'Sin vida. Reiniciá la prueba.' : labels[snapshot.state];
+      lifecycleStatus.textContent = gameOver
+        ? 'Sin vida. Reiniciá la prueba.'
+        : labels[snapshot.state];
     }
 
     let resetMovementClock: (() => void) | undefined;
