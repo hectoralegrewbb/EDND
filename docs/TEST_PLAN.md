@@ -39,6 +39,10 @@ Para cada tamaño: menú y HUD visibles, sin clipping ni scroll involuntario, pr
 
 Casos de jump buffer, ground pound, checkpoints y mejoras detalladas dependen de aprobación del GDD.
 
+## Input 1.2
+
+Unit: pulsación y liberación entre ticks, estados por fuente, direcciones opuestas, repetición, reset/dispose, gamepad simulado (dead zone, desconexión, neutralidad y acceso restringido). E2E: teclado + dos punteros, cancelación independiente, blur/focus, controles de 44 px en 320×568 y 800×360, regresión de viewport. Manual: gamepad estándar real (stick/D-pad, desconexión y reconexión), Android físico con dos dedos, minimizar y reanudar, rotar manteniendo controles. No considerar emulación como validación de hardware.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

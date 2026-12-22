@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Cross-platform Core / Input Manager 1.2
+
+- Viewport 1.1: CI 51078555931 completo aprobado; PR #2 integrado en main (9bb7125df7401d2e51c2510541a024afb71d8d96).
+- Implementado Input Manager y adaptadores de teclado, touch y gamepad estándar; snapshots inmutables, fuentes independientes, transiciones acumuladas, reset y dispose. Mapeos configurables, dead zone 0.20, controles de diagnóstico.
+- Integración acotada en bootstrap y layout; limpieza al perder foco/visibilidad, sin gameplay, persistencia, auth, fetch, dependencias ni cambios de viewport. Confirmación de gamepad en botón 1 durante diagnóstico; contexto de menú pendiente.
+- Pruebas unitarias y E2E de agregación, liberación, desconexión, reset, multitouch simulado y responsive; pendiente CI de 1.2, Android físico y gamepad real.
+
+
 ## 2026-12-22 — Cross-platform Core / corrección de resize 1.1
 
 - CI 51077976425: formato, tipos, lint, unit y build aprobados; E2E: 10 aprobados y 5 fallidos, todos en resize del contenedor con safe areas simuladas. La traza muestra superficie de 80×80 CSS px y canvas de 480×480 CSS px, con resolución interna intacta.

@@ -15,6 +15,20 @@
       <div id="game" aria-label="Área de prueba de renderizado">
         <div id="game-surface"></div>
       </div>
+      <section id="input-diagnostics" aria-label="Diagnóstico de controles">
+        <div id="input-controls" aria-label="Controles de prueba">
+          <button type="button" data-input-action="moveLeft" aria-label="Izquierda" disabled>
+            ←
+          </button>
+          <button type="button" data-input-action="moveRight" aria-label="Derecha" disabled>
+            →
+          </button>
+          <button type="button" data-input-action="jump" disabled>Salto</button>
+          <button type="button" data-input-action="pause" disabled>Pausa</button>
+          <button type="button" data-input-action="confirm" disabled>OK</button>
+        </div>
+        <p id="input-state" data-move-x="0">Controles en espera</p>
+      </section>
       <button id="retry" type="button" hidden>Reintentar</button>
     </main>
     <script type="module" src="/src/main.ts"></script>
