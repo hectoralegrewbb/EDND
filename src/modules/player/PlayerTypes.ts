@@ -5,6 +5,8 @@ export interface PlayerConfig {
   readonly maxFallSpeed: number;
   readonly bodyWidth: number;
   readonly bodyHeight: number;
+  readonly jumpCutSpeed?: number;
+  readonly coyoteTimeMs?: number;
 }
 
 export type PlayerState = 'idle' | 'running' | 'jumping' | 'falling';

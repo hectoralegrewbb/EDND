@@ -31,10 +31,15 @@ function fixture() {
   };
   const player = new PlayerController(body, playerConfig);
   const neutral = new InputManager().getSnapshot();
-  const input = (moveX: -1 | 0 | 1, pressed = false, held = pressed): InputSnapshot => ({
+  const input = (
+    moveX: -1 | 0 | 1,
+    pressed = false,
+    held = pressed,
+    released = false,
+  ): InputSnapshot => ({
     ...neutral,
     moveX,
-    actions: { ...neutral.actions, jump: { pressed, held, released: false } },
+    actions: { ...neutral.actions, jump: { pressed, held, released } },
   });
   return {
     player,
@@ -91,6 +96,84 @@ describe('player controller', () => {
     const config = { ...playerConfig, gravity: NaN };
     expect(() => new PlayerController(body, config)).toThrow(RangeError);
     expect(() => player.reset({ x: Infinity, y: 0 })).toThrow(RangeError);
+    player.dispose();
+  });
+});
+
+describe('variable jump and coyote time', () => {
+  it('cuts an ascending jump once, without changing the falling velocity', () => {
+    const { player, input, patch } = fixture();
+    player.update(input(0, true));
+    patch({ grounded: false, velocityY: -245 });
+    player.syncContacts();
+    player.update(input(0, false, false, true));
+    expect(player.syncContacts().velocityY).toBe(-130);
+    patch({ velocityY: 75 });
+    player.syncContacts();
+    player.update(input(0, false, false, true));
+    expect(player.syncContacts().velocityY).toBe(75);
+    player.dispose();
+  });
+
+  it('supports a press and release within the same simulation tick', () => {
+    const { player, input, patch } = fixture();
+    player.update(input(0, true, false, true));
+    patch({ grounded: false });
+    expect(player.syncContacts().velocityY).toBe(-130);
+    player.dispose();
+  });
+
+  it.each([0, 5])('allows coyote jump after %i elapsed airborne steps', (elapsed) => {
+    const { player, input, patch } = fixture();
+    patch({ grounded: false, velocityY: 15 });
+    player.syncContacts();
+    for (let i = 0; i < elapsed; i += 1) player.update(input(0));
+    player.update(input(0, true));
+    expect(player.syncContacts().velocityY).toBe(-260);
+    player.dispose();
+  });
+
+  it('expires coyote at six elapsed steps and never grants it on spawn', () => {
+    const { player, input, patch } = fixture();
+    patch({ grounded: false, velocityY: 15 });
+    player.syncContacts();
+    for (let i = 0; i < 6; i += 1) player.update(input(0));
+    player.update(input(0, true));
+    expect(player.syncContacts().velocityY).toBe(15);
+    player.reset({ x: 30, y: 30 });
+    player.update(input(0, true));
+    expect(player.syncContacts().velocityY).toBe(0);
+    player.dispose();
+  });
+
+  it('consumes the single jump even when pressing again during coyote time', () => {
+    const { player, input, patch } = fixture();
+    patch({ grounded: false, velocityY: 15 });
+    player.syncContacts();
+    player.update(input(0, true));
+    patch({ velocityY: -200 });
+    player.syncContacts();
+    player.update(input(0, true));
+    expect(player.syncContacts().velocityY).toBe(-200);
+    player.dispose();
+  });
+
+  it('does not advance coyote time when the simulation is not stepping', () => {
+    const { player, input, patch } = fixture();
+    patch({ grounded: false, velocityY: 15 });
+    player.syncContacts();
+    for (let i = 0; i < 100; i += 1) player.getSnapshot();
+    player.update(input(0, true));
+    expect(player.syncContacts().velocityY).toBe(-260);
+    player.dispose();
+  });
+
+  it('rejects an excessive cut speed and negative coyote duration', () => {
+    const { body, player } = fixture();
+    const invalidCut = { ...playerConfig, jumpCutSpeed: 300 };
+    const invalidCoyote = { ...playerConfig, coyoteTimeMs: -1 };
+    expect(() => new PlayerController(body, invalidCut)).toThrow(RangeError);
+    expect(() => new PlayerController(body, invalidCoyote)).toThrow(RangeError);
     player.dispose();
   });
 });

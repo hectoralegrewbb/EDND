@@ -5,6 +5,8 @@ export const playerConfig: PlayerConfig = {
   moveSpeed: 120,
   gravity: 900,
   jumpSpeed: 260,
+  jumpCutSpeed: 130,
+  coyoteTimeMs: 100,
   maxFallSpeed: 320,
   bodyWidth: 12,
   bodyHeight: 18,

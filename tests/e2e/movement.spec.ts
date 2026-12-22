@@ -29,8 +29,9 @@ test('blocks on a low ceiling and keeps position during paused rotation', async 
   await page.keyboard.down('ArrowLeft');
   await expect.poll(async () => Number(await marker.getAttribute('data-x'))).toBeLessThan(38);
   await page.keyboard.up('ArrowLeft');
-  await page.keyboard.press('Space');
+  await page.keyboard.down('Space');
   await expect(marker).toHaveAttribute('data-ceiling-hit', 'true');
+  await page.keyboard.up('Space');
   await page.keyboard.press('Escape');
   await expect(panel).toHaveAttribute('data-state', 'paused');
   const x = await marker.getAttribute('data-x');
@@ -73,4 +74,43 @@ test('multitouch direction and jump survive a safe pause without stale input', a
   await expect(marker).toHaveAttribute('data-vx', '0');
   await expect(marker).toHaveAttribute('data-grounded', 'true');
   await expect(jump).toHaveAttribute('data-held', 'false');
+});
+
+test('a short tap reaches a lower apex than a held jump', async ({ page }) => {
+  await page.goto('/?mode=movement');
+  const marker = page.locator('#marker-state');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+
+  const measure = async (hold: boolean) => {
+    await marker.evaluate((element) => {
+      let minY = Number(element.getAttribute('data-y'));
+      let airborne = false;
+      element.setAttribute('data-test-jump-done', 'false');
+      const observer = new MutationObserver(() => {
+        const grounded = element.getAttribute('data-grounded') === 'true';
+        minY = Math.min(minY, Number(element.getAttribute('data-y')));
+        if (!grounded) airborne = true;
+        if (airborne && grounded) {
+          element.setAttribute('data-test-apex', String(minY));
+          element.setAttribute('data-test-jump-done', 'true');
+          observer.disconnect();
+        }
+      });
+      observer.observe(element, { attributes: true, attributeFilter: ['data-y', 'data-grounded'] });
+    });
+
+    await page.keyboard.down('Space');
+    if (hold) {
+      await expect(marker).toHaveAttribute('data-test-jump-done', 'true');
+    }
+    await page.keyboard.up('Space');
+    await expect(marker).toHaveAttribute('data-test-jump-done', 'true');
+    return Number(await marker.getAttribute('data-test-apex'));
+  };
+
+  const short = await measure(false);
+  const full = await measure(true);
+  expect(short).toBeGreaterThan(full + 10);
+  expect(short).toBeLessThan(135);
+  expect(full).toBeLessThan(115);
 });
