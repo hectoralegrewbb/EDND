@@ -13,7 +13,7 @@ Phaser 4.x, Arcade Physics, Node.js 24 LTS, npm, Vitest, Playwright, ESLint, Pre
 
 ## Bootstrap de fase 0.2
 
-src/main.ts consume Phaser y DOM, crea exclusivamente un canvas diagnóstico y notifica carga, éxito o error recuperable. No exporta API de gameplay ni fija resolución de producción. CSS fluido, safe areas y escalado proporcional. El acceso LAN es explícito (dev:lan); por defecto localhost. CI de solo lectura sin despliegues; todas las ejecuciones exigen lockfile versionado y npm ci.
+src/main.ts consume Phaser y DOM, crea exclusivamente un canvas diagnóstico y notifica carga, éxito o error recuperable. No exporta API de gameplay ni fija resolución de producción. CSS fluido, safe areas y escalado proporcional. El acceso LAN es explícito (dev:lan); por defecto localhost. CI de validación de solo lectura; todas las ejecuciones exigen lockfile versionado y npm ci. Desde fase 1.5 un job separado publica el build validado de main.
 
 ## Escenas y flujo
 
@@ -52,6 +52,10 @@ Bootstrap bloquea muestreo, limpia input y pausa el motor mediante game.pause().
 ## Fase 1.4: Integration Sandbox
 
 GameRuntime coordina las APIs públicas de input, viewport y lifecycle mediante contratos de composición. Recibe dependencias inyectadas y no importa Phaser ni DOM. Consume input una vez por update si lifecycle está running, aplica pausa antes de mover el marcador, reinicia input en transiciones y delega presentación a callbacks. El contador mide llamadas reales a update; el marcador es diagnóstico, no simulación física. Resize y DPR no alteran coordenadas. IntegrationSandboxScene dibuja cuadrícula y marcador; main conserva creación y destrucción del motor y módulos, mientras GameRuntime libera suscripciones. No se modifica resolución lógica ni APIs existentes. No hay persistencia, gameplay ni deploy. Vitest incluye pruebas de integración.
+
+## Fase 1.5: demo web
+
+GitHub Pages sirve exclusivamente dist/ generado por Vite con base relativa. CI conserva las pruebas y auditoría; solo main (push o ejecución manual) empaqueta el artefacto validado y habilita deploy con needs: validate. Permisos pages: write e id-token: write limitados al job deploy, entorno github-pages y concurrencia serializada de publicación. Pull requests no despliegan. Verificación posterior: HTTP, HTML esperado y assets JS/CSS enlazados. Sin credenciales nuevas, backend ni cambios en módulos; prueba en navegador y hardware físico aparte.
 
 ## Recursos, rendimiento y ciclo de vida
 

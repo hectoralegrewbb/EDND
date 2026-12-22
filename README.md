@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 1.4 (Integration Sandbox), implementación en validación. Platform Lifecycle 1.3 integrado en main. Demo técnica, no gameplay de producción.
+**Estado:** fase 1.5 (Demo web de desarrollo), publicación en validación. Integration Sandbox 1.4 integrado en main. Demo técnica, no gameplay de producción.
 
 ## Stack y plataformas
 
@@ -38,7 +38,7 @@ npm run check
 
 Scripts adicionales: typecheck, lint, format, format:check, test, test:watch y test:e2e (requiere build previa). En Android físico, usar `npm run dev:lan` y abrir la IP de la PC con puerto 5173 en una red confiable. El servidor normal escucha solo localhost; no exponerlo a Internet. El canvas actual es exclusivamente una prueba técnica. Su resolución lógica y preferencia de escala se configuran en `src/config/viewport.ts`; no son una resolución de juego aprobada.
 
-CI comprueba instalación, tipos, formato, lint, unit, build, E2E y audit; no despliega. CI exige el lockfile versionado en todas las ramas y utiliza npm ci. La primera ejecución completa (51072798979) pasó instalación, tipos, lint, formato, unit, build, E2E y auditoría al umbral high. El commit final de Foundation pasó CI de push y PR (51075457749 y 51075543418), y el PR #1 se integró en main. Viewport 1.1 pasó CI 51078555931 y fue integrado mediante PR #2. Input 1.2 pasó CI 51079773617 (29 unit y 25 E2E), integrado mediante PR #3. La prueba Android física sigue pendiente.
+CI comprueba instalación, tipos, formato, lint, unit, build, E2E y audit; desde fase 1.5 publica únicamente el build validado de main en GitHub Pages. CI exige el lockfile versionado en todas las ramas y utiliza npm ci. La primera ejecución completa (51072798979) pasó instalación, tipos, lint, formato, unit, build, E2E y auditoría al umbral high. El commit final de Foundation pasó CI de push y PR (51075457749 y 51075543418), y el PR #1 se integró en main. Viewport 1.1 pasó CI 51078555931 y fue integrado mediante PR #2. Input 1.2 pasó CI 51079773617 (29 unit y 25 E2E), integrado mediante PR #3. Lifecycle 1.3 pasó 76 pruebas en CI 51081798896 (PR #4); Integration Sandbox 1.4 pasó 93 pruebas en CI 51083385679 (PR #5). La prueba Android física sigue pendiente.
 
 Antes de modificar un módulo: identificar sus APIs y dependencias, presentar plan, riesgo y pruebas; pedir aprobación si se afectan varios módulos o el despliegue. Mantener firmas y estructura, no refactorizar fuera del alcance y actualizar el changelog. Documentación en español, identificadores de código en inglés.
 
@@ -46,7 +46,7 @@ El panel de diagnóstico muestra dirección y acciones mantenidas. Teclado: A/D 
 
 El panel de ciclo de vida muestra los ticks de diagnóstico. Escape o el control Pausa detienen Phaser. Perder foco, ocultar la página o una navegación conservada por BFCache requieren confirmación explícita mediante Continuar cuando el host vuelve a estar disponible. La prueba real de BFCache, bloqueo de pantalla y gamepad físico sigue pendiente.
 
-El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el marcador, salto cambia su altura y color sin físicas; pausa y Continuar prueban lifecycle. Métricas visibles de escala, DPR, coordenadas y ticks. Para probar en PC y móvil en la misma red, usar dev:lan; todavía no hay URL pública de la demo. Publicación web separada, pendiente de configuración y validación.
+El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el marcador, salto cambia su altura y color sin físicas; pausa y Continuar prueban lifecycle. Métricas visibles de escala, DPR, coordenadas y ticks. Para probar en PC y móvil en la misma red, usar dev:lan; La URL objetivo de Pages es https://hectoralegrewbb.github.io/EDND/ (publicación y verificación pendientes de CI). El pipeline solo publica dist/ tras superar todas las pruebas y auditoría. Para activar el origen de publicación si fuera necesario: Settings > Pages > Source > GitHub Actions.
 
 ## Roadmap
 

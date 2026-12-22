@@ -36,6 +36,11 @@ jobs:
       - run: npm run test:e2e
       - name: Dependency audit
         run: npm audit --audit-level=high
+      - name: Package validated demo
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v6
@@ -44,3 +49,45 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy:
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ednd-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Publish validated demo
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify public demo
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          test -n "$PAGE_URL"
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 5 "$PAGE_URL" -o /tmp/ednd-index.html
+          grep -q 'EDND | Integration Sandbox' /tmp/ednd-index.html
+          grep -q 'id="game"' /tmp/ednd-index.html
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const html = readFileSync('/tmp/ednd-index.html', 'utf8');
+          const assets = [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+)"/g)].map(match => match[1]);
+          if (!assets.some(asset => asset.endsWith('.js'))) throw new Error('Missing production JavaScript');
+          for (const asset of assets) {
+            const response = await fetch(new URL(asset, process.env.PAGE_URL));
+            if (!response.ok) throw new Error(`Asset failed: ${asset} (${response.status})`);
+            await response.arrayBuffer();
+          }
+          console.log('Public EDND HTML and linked production assets verified');
+          NODE

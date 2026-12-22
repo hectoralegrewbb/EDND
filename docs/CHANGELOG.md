@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Demo web de desarrollo 1.5
+
+- Integration Sandbox 1.4: CI 51083385679 aprobado (43 unit/integración, 50 E2E, cero vulnerabilidades npm); PR #5 integrado en main (7d3d72e74967e622ef17aa1a589fa2552c0467c1).
+- Pipeline de GitHub Pages autorizado: empaquetado de dist/ tras validación completa y despliegue solo desde main. Job separado con permisos mínimos y entorno github-pages; verificación HTTP de HTML y assets.
+- URL objetivo: https://hectoralegrewbb.github.io/EDND/. Pendiente confirmación del primer deploy y prueba física. Sin cambios de gameplay, módulos, dependencias ni lockfile.
+
+
 ## 2026-12-22 — Cross-platform Core / Integration Sandbox 1.4
 
 - Lifecycle 1.3: CI 51081798896 aprobado (36 unit, 40 E2E, cero vulnerabilidades npm); PR #4 integrado en main (1d14a2217feb34b82df2f74de9a16a0700fc6c09).
