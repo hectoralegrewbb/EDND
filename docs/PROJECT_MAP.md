@@ -1,6 +1,6 @@
 # Mapa de módulos v0.1
 
-Estado: arquitectura objetivo. Fase 0.2 agrega únicamente bootstrap técnico, estilos y pruebas; no hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
+Estado: arquitectura objetivo. Foundation 0.2 integrado; fase 1.1 agrega el módulo viewport y su integración en el bootstrap. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
 
 ## Estructura objetivo
 
@@ -61,7 +61,7 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 | audio | Música y efectos | play, pause, volume | Eventos y opciones |
 | storage | Persistencia versionada | load, save, clear | Adaptador de almacenamiento |
 | ui | Menú, HUD, feedback y touch visual | render, actions | Snapshots de estado, viewport |
-| viewport | Layout, orientación, escalado | metrics, subscribe | Adaptador de pantalla |
+| viewport | Layout, orientación, escalado | getMetrics, getOrientation, calculateScale, subscribe, dispose | ViewportConfig y ViewportSource |
 | platform | Particularidades de host | lifecycle, storage, display | APIs del host |
 | scenes | Orquestar módulos por escena | Ciclo Phaser | APIs públicas |
 
@@ -71,6 +71,15 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/styles/global.css: layout de prueba, safe areas y canvas pixelado.
 - tests/unit/toolchain.test.ts: contratos de build y HTML; tests/e2e/bootstrap.spec.ts: inicio del motor y adaptación de viewport.
 - Configuración de raíz y CI: infraestructura, no API de gameplay. package-lock.json generado por npm en CI y versionado, con verificación de integridad.
+
+### Viewport (fase 1.1)
+
+- src/modules/viewport/index.ts: API pública. Exporta ViewportManager, createBrowserViewportSource, calculateScale, getOrientation y tipos.
+- ViewportTypes.ts: contratos de configuración, fuente, orientación, safe areas, escala y snapshots.
+- ViewportMath.ts: validación y cálculo puro, sin DOM ni motor.
+- ViewportManager.ts: snapshots, suscripciones y adaptador de navegador; dispose libera observadores y listeners.
+- src/config/viewport.ts: configuración de diagnóstico, consumida por src/main.ts; no define resolución final de gameplay.
+- src/main.ts: composición de viewport y Phaser; consume únicamente index.ts; CSS aplica safe areas y centra la superficie. Pruebas unitarias y E2E cubren cálculo, ciclo de vida y resizing.
 
 ## Dependencias
 

@@ -31,6 +31,14 @@ Objetivo: física a 60 Hz y render a 60 FPS cuando el equipo lo permita; definir
 - Input por acciones abstractas (held, pressed, released), estado independiente por fuente y pointer id; liberación al perder foco, pointercancel, desconectar gamepad y suspender aplicación. Admitir dirección + salto simultáneo.
 - Web: build Vite servida por HTTPS, rutas de assets compatibles con base path. Android: navegador y posible empaquetado Capacitor (APK/AAB); PC: navegador y posible Electron. Capacitor, Electron y PWA/offline requieren aprobación específica antes de integrarlos. Aislar adaptadores de host; no introducir dependencias nativas en módulos de gameplay.
 
+## Fase 1.1: Viewport Manager
+
+El módulo viewport no importa Phaser, UI ni gameplay. Su fuente de medidas es inyectable; el adaptador del navegador observa el contenedor con ResizeObserver, escucha resize de ventana y visualViewport y reestablece la media query de resolución ante cambios de DPR. Orientación según el viewport (portrait, landscape o square). Métricas en px CSS, snapshots inmutables, suscripción a cambios y dispose idempotente. El DPR es informativo: no multiplica la resolución lógica. Las safe areas se aplican una sola vez mediante CSS en el layout; se reportan como métricas sin restarlas nuevamente del contenedor.
+
+src/config/viewport.ts define tamaño lógico y preferencia de escala (160×160 diagnóstico, no diseño aprobado). calculateScale calcula el mayor factor entero que cabe cuando es posible y usa ajuste proporcional fraccional si no cabe 1×. Si no hay espacio, informa unavailable. El bootstrap centra una superficie dentro de #game y aplica las dimensiones calculadas. Phaser FIT usa esa superficie y scale.refresh() actualiza sus límites y coordenadas de input. No se cambia la resolución de simulación, no se reinicia la escena al rotar. La API pública del módulo está en index.ts; no hay acceso desde otros módulos a sus archivos internos. Limpieza de observadores/listeners en dispose y del bootstrap en pagehide no persistido, fallo y HMR.
+
+Pendiente: validación de CI de fase 1.1 y Android físico (notch, barras dinámicas, WebView/GPU y orientación real).
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.
