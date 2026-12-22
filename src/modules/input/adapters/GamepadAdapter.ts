@@ -22,7 +22,9 @@ export class GamepadAdapter implements InputAdapter {
 
   private pads(): Gamepad[] {
     try {
-      return this.read().filter((pad): pad is Gamepad => !!pad?.connected && pad.mapping === 'standard');
+      return this.read().filter(
+        (pad): pad is Gamepad => !!pad?.connected && pad.mapping === 'standard',
+      );
     } catch {
       // Gamepad access may be restricted by browser policy.
       return [];

@@ -10,14 +10,21 @@ export class KeyboardAdapter implements InputAdapter {
   ) {}
 
   private readonly onDown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
       return;
     }
     const action = this.config[event.code];
     if (!action || !this.sink) return;
     const target = event.target;
     if (target instanceof HTMLElement) {
-      if (target.isContentEditable || target.closest('input, textarea, select, [contenteditable]')) {
+      const editable = target.closest('input, textarea, select, [contenteditable]');
+      if (target.isContentEditable || editable) {
         return;
       }
       if (target.closest('button, a') && (event.code === 'Space' || event.code === 'Enter')) {

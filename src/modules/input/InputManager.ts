@@ -14,7 +14,9 @@ export class InputManager {
       for (const [index, adapter] of adapters.entries()) {
         this.adapters.push(adapter);
         adapter.connect({
-          setSourceActions: (source, actions) => this.setSourceActions(`${index}:${source}`, actions),
+          setSourceActions: (source, actions) => {
+            this.setSourceActions(`${index}:${source}`, actions);
+          },
         });
       }
     } catch (error) {
