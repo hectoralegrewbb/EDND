@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('follows a descent across platforms while keeping a fixed logical viewport', async ({ page }) => {
+test('follows a descent across platforms while keeping a fixed logical viewport', async ({
+  page,
+}) => {
   await page.goto('/?mode=descent');
   const marker = page.locator('#marker-state');
   const panel = page.locator('#lifecycle-panel');
