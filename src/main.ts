@@ -1,6 +1,9 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
 import { combatSandboxConfig } from './config/combatSandbox';
-import type { CombatSnapshot } from './modules/combat';
+import type { CombatSnapshot, HealthSnapshot } from './modules/combat';
+import { enemySandboxConfig } from './config/enemySandbox';
+import type { EnemySnapshot } from './modules/enemies';
+import { healthSandboxConfig } from './config/healthSandbox';
 import { descentSandboxConfig } from './config/descentSandbox';
 import type { CameraSnapshot } from './modules/camera';
 import { movementSandboxConfig } from './config/movementSandbox';
@@ -135,6 +138,35 @@ function renderCombat(snapshot: CombatSnapshot): void {
   }
 }
 
+function renderHealth(snapshot: HealthSnapshot): void {
+  markerElement.dataset.hearts = String(snapshot.hearts);
+  markerElement.dataset.maxHearts = String(snapshot.maxHearts);
+  markerElement.dataset.invulnerabilityMs = String(snapshot.invulnerabilityRemainingMs);
+  markerElement.dataset.dead = String(snapshot.dead);
+  const label = document.querySelector<HTMLElement>('#health-state');
+  if (label) {
+    label.hidden = false;
+    const hearts = '♥'.repeat(snapshot.hearts) + '♡'.repeat(snapshot.maxHearts - snapshot.hearts);
+    label.textContent = snapshot.dead
+      ? `${hearts} · Sin vida`
+      : `${hearts} · ${snapshot.hearts}/${snapshot.maxHearts}`;
+  }
+}
+
+function renderEnemies(snapshots: readonly EnemySnapshot[]): void {
+  const patrol = snapshots.find((enemy) => enemy.id === 'ledge-patrol');
+  markerElement.dataset.patrolCount = String(snapshots.length);
+  if (patrol) {
+    markerElement.dataset.patrolX = String(patrol.x);
+    markerElement.dataset.patrolDirection = String(patrol.direction);
+  }
+  const label = document.querySelector<HTMLElement>('#enemy-state');
+  if (label) {
+    label.hidden = false;
+    label.textContent = `Patrullas activas: ${snapshots.length}`;
+  }
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -196,12 +228,19 @@ async function bootstrap(): Promise<void> {
 
     const mode = new URLSearchParams(window.location.search).get('mode');
     const descent = mode === 'descent';
-    const combat = mode === 'combat';
+    const enemies = mode === 'enemies';
+    const health = mode === 'health' || enemies;
+    const combat = mode === 'combat' || health;
     const movement = mode === 'movement' || descent || combat;
-    const layout = combat
-      ? combatSandboxConfig
-      : descent
-        ? descentSandboxConfig
+    const layouts = {
+      enemies: enemySandboxConfig,
+      health: healthSandboxConfig,
+      combat: combatSandboxConfig,
+      descent: descentSandboxConfig,
+    };
+    const layout =
+      mode === 'enemies' || mode === 'health' || mode === 'combat' || mode === 'descent'
+        ? layouts[mode]
         : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
@@ -226,12 +265,13 @@ async function bootstrap(): Promise<void> {
 
     const lifecycle = new LifecycleManager(createBrowserLifecycleSource(window, document));
     disposeLifecycle = () => lifecycle.dispose();
+    let gameOver = false;
     function renderLifecycle(snapshot: LifecycleSnapshot): void {
       lifecycleRoot.dataset.state = snapshot.state;
-      const running = snapshot.state === 'running';
+      const running = snapshot.state === 'running' && !gameOver;
       for (const button of inputButtons) button.disabled = !running;
-      resumeButton.hidden = running || snapshot.state === 'booting';
-      resumeButton.disabled = !snapshot.canResume;
+      resumeButton.hidden = gameOver || running || snapshot.state === 'booting';
+      resumeButton.disabled = gameOver || !snapshot.canResume;
       const labels = {
         booting: 'Inicializando',
         running: 'Simulación activa',
@@ -239,7 +279,9 @@ async function bootstrap(): Promise<void> {
         suspended: 'Simulación suspendida',
         disposed: 'Simulación finalizada',
       };
-      lifecycleStatus.textContent = labels[snapshot.state];
+      lifecycleStatus.textContent = gameOver
+        ? 'Sin vida. Reiniciá la prueba.'
+        : labels[snapshot.state];
     }
 
     let resetMovementClock: (() => void) | undefined;
@@ -257,7 +299,7 @@ async function bootstrap(): Promise<void> {
     }
 
     const handleResume = () => {
-      runtime.resume();
+      if (!gameOver) runtime.resume();
     };
 
     const runtime = new GameRuntime(
@@ -280,7 +322,11 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (combat) {
+      if (enemies) {
+        statusElement.textContent = 'Enemy Sandbox 3.3 · patrullaje';
+      } else if (health) {
+        statusElement.textContent = 'Combat Sandbox 3.2 · salud y daño';
+      } else if (combat) {
         statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
       } else if (descent) {
         statusElement.textContent = 'Descent Sandbox · cámara vertical';
@@ -303,6 +349,18 @@ async function bootstrap(): Promise<void> {
         layout,
         descent ? renderCamera : undefined,
         combat ? renderCombat : undefined,
+        health
+          ? (snapshot) => {
+              renderHealth(snapshot);
+              if (snapshot.dead && !gameOver) {
+                gameOver = true;
+                retryButton.textContent = 'Reiniciar prueba';
+                retryButton.hidden = false;
+                lifecycle.pause();
+              }
+            }
+          : undefined,
+        enemies ? renderEnemies : undefined,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;

@@ -79,6 +79,14 @@ Unit: 72 pasos de agarre a 60 Hz, caída sin cap al agotarse, salto repetido en 
 
 Unit: cruce descendente, contacto exacto, ascenso, lateral, solape al instante de impacto, cruce rápido, objetivo único, reset y geometría inválida. E2E: derrota por caída inicial, contacto lateral sin derrota, salto sobre segundo objetivo, aterrizaje sin rebote y pausa. Regresión de movimiento, cámara y agarre. Pendiente prueba física Android/gamepad.
 
+## Health & Damage 3.2
+
+Unit: configuración, tres corazones, daño, inmunidad exacta a 60 Hz, ausencia de avance sin ticks, muerte terminal, clamp, reset y contacto con objetivos vivos. E2E: stomp inicial sin daño, contacto lateral, pausa durante inmunidad, muerte sin ticks, reinicio de sesión. Regresión de modo combat sin salud y modos anteriores. Hardware físico y balance pendientes.
+
+## Enemy Patrol 3.3
+
+Unit: inversión, límites, reset, pausa, configuración inválida y stomp relativo, daño en posición actual y rechazo de posiciones inválidas. E2E: stomp de patrulla móvil, inversión de patrulla en plataforma elevada, pausa y reanudación. Regresión de todos los sandboxes. Pendiente hardware físico y sensores de terreno dinámico.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

@@ -15,3 +15,22 @@ export interface CombatSnapshot {
   readonly defeatedIds: readonly string[];
   readonly stompCount: number;
 }
+
+export interface HealthConfig {
+  readonly maxHearts: number;
+  readonly invulnerabilityMs: number;
+  readonly contactDamage: number;
+}
+
+export interface HealthSnapshot {
+  readonly hearts: number;
+  readonly maxHearts: number;
+  readonly invulnerabilityRemainingMs: number;
+  readonly dead: boolean;
+}
+
+/** Horizontal movement of a registered target during the current simulation step. */
+export interface TargetPosition {
+  readonly id: string;
+  readonly x: number;
+}

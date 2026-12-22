@@ -7,14 +7,18 @@ import { movementSandboxConfig } from '../config/movementSandbox';
 import type { MovementSandboxLayout } from '../config/movementSandbox';
 import { CameraController } from '../modules/camera';
 import type { CameraSnapshot } from '../modules/camera';
-import { StompController } from '../modules/combat';
-import type { CombatRect, CombatSnapshot } from '../modules/combat';
+import { HealthController, StompController } from '../modules/combat';
+import { PatrolController } from '../modules/enemies';
+import type { EnemySnapshot } from '../modules/enemies';
+import type { CombatRect, CombatSnapshot, HealthSnapshot } from '../modules/combat';
 
 export class MovementSandboxScene extends Phaser.Scene {
   private readonly clock: FixedStepClock;
   private cameraController: CameraController | undefined;
   private combat: StompController | undefined;
+  private health: HealthController | undefined;
   private readonly targets = new Map<string, Phaser.GameObjects.Rectangle>();
+  private readonly patrols = new Map<string, PatrolController>();
   private player: PlayerController | undefined;
   private adapter: ArcadeBodyAdapter | undefined;
   private ticks = 0;
@@ -27,6 +31,8 @@ export class MovementSandboxScene extends Phaser.Scene {
     private readonly layout: MovementSandboxLayout = movementSandboxConfig,
     private readonly onCamera?: (snapshot: CameraSnapshot) => void,
     private readonly onCombat?: (snapshot: CombatSnapshot) => void,
+    private readonly onHealth?: (snapshot: HealthSnapshot) => void,
+    private readonly onEnemies?: (snapshots: readonly EnemySnapshot[]) => void,
   ) {
     super({ key: 'MovementSandbox' });
     this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
@@ -60,6 +66,30 @@ export class MovementSandboxScene extends Phaser.Scene {
       }
       this.onCombat?.(this.combat.getSnapshot());
     }
+    for (const patrol of this.layout.patrols ?? []) {
+      const target = this.layout.stompTargets?.find((item) => item.id === patrol.id);
+      const supported = solids.some(
+        (solid) =>
+          patrol.y + patrol.height === solid.y &&
+          patrol.minX >= solid.x &&
+          patrol.maxX + patrol.width <= solid.x + solid.width,
+      );
+      if (
+        !target ||
+        target.x !== patrol.x ||
+        target.y !== patrol.y ||
+        target.width !== patrol.width ||
+        target.height !== patrol.height ||
+        !supported ||
+        this.patrols.has(patrol.id)
+      ) {
+        throw new RangeError('Patrol requires a matching target and continuous platform');
+      }
+      this.patrols.set(patrol.id, new PatrolController(patrol));
+    }
+    this.presentEnemies();
+    this.health = this.layout.health ? new HealthController(this.layout.health) : undefined;
+    if (this.health) this.onHealth?.(this.health.getSnapshot());
     const shape = this.add.rectangle(
       spawn.x,
       spawn.y,
@@ -95,17 +125,39 @@ export class MovementSandboxScene extends Phaser.Scene {
     };
   }
 
-  private resolveCombat(before: PlayerSnapshot, after: PlayerSnapshot): void {
+  private presentEnemies(): void {
+    if (!this.onEnemies) return;
+    this.onEnemies(Object.freeze([...this.patrols.values()].map((patrol) => patrol.getSnapshot())));
+  }
+
+  private resolveCombat(before: PlayerSnapshot, after: PlayerSnapshot, stepMs: number): void {
     if (!this.combat) return;
     const previous = this.combat.getSnapshot();
-    const current = this.combat.update(this.combatRect(before), this.combatRect(after));
-    if (current === previous) return;
+    const positions = [...this.patrols.values()].map((patrol) => patrol.update(stepMs));
+    for (const position of positions) this.targets.get(position.id)?.setX(position.x);
+    const current = this.combat.update(this.combatRect(before), this.combatRect(after), positions);
+    if (current === previous) {
+      this.presentEnemies();
+      return;
+    }
     for (const id of current.defeatedIds) {
       const target = this.targets.get(id);
       if (target) target.destroy();
       this.targets.delete(id);
+      this.patrols.delete(id);
     }
     this.onCombat?.(current);
+    this.presentEnemies();
+  }
+
+  private resolveHealth(snapshot: PlayerSnapshot, stepMs: number): void {
+    const health = this.health;
+    if (!health) return;
+    const before = health.getSnapshot();
+    health.advance(stepMs);
+    if (this.combat?.hasDamageContact(this.combatRect(snapshot))) health.applyDamage();
+    const after = health.getSnapshot();
+    if (after !== before) this.onHealth?.(after);
   }
 
   private presentCamera(targetY: number): void {
@@ -128,25 +180,30 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.adapter = undefined;
     this.cameraController = undefined;
     this.combat = undefined;
+    this.health = undefined;
     this.targets.clear();
+    this.patrols.clear();
   }
 
   update(_time: number, delta: number): void {
     const player = this.player;
     const adapter = this.adapter;
-    if (!player || !adapter) return;
+    if (!player || !adapter || this.health?.getSnapshot().dead) return;
     this.clock.advance(delta, () => {
+      if (this.health?.getSnapshot().dead) return false;
       const input = this.runtime.samplePhysicsInput();
       if (!input) return false;
       const before = player.getSnapshot();
-      player.update(input, 1000 / this.layout.physicsHz);
+      const stepMs = 1000 / this.layout.physicsHz;
+      player.update(input, stepMs);
       adapter.prepareStep();
       this.physics.world.singleStep();
       const snapshot = player.syncContacts();
-      this.resolveCombat(before, snapshot);
+      this.resolveCombat(before, snapshot, stepMs);
       this.presentCamera(snapshot.y);
       this.ticks += 1;
       this.onFrame(snapshot, this.ticks);
+      this.resolveHealth(snapshot, stepMs);
       return true;
     });
   }

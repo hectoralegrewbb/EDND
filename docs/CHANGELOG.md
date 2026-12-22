@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-22 — Enemy Patrol 3.3
+
+- PR #12 stomp integrado (311fc64); 89 unit/integración, 105 E2E, cero vulnerabilidades.
+- Patrullas horizontales con límites de soporte validados, inversión y movimiento por tick; combate relativo y daño con posición actual. Demo enemies con tres objetivos, pausa y eliminación.
+- Unit y E2E de bordes, movimiento, stomp y pausa. CI pendiente; rama apilada sobre salud pendiente. Sin arte, dependencias ni IA de producción.
+
+
+## 2026-12-22 — Combat Sandbox / Health & Damage 3.2
+
+- HealthController independiente: tres corazones, daño provisional de uno, inmunidad diagnóstica de 1000 ms, muerte y reset; máximo 8 validado.
+- Modo health con prioridad de stomp sobre daño, pausa de inmunidad, bloqueo de simulación al morir y reinicio explícito. Sin persistencia, arte ni cambios de APIs existentes.
+- Unit y E2E de daño, inmunidad, stomp sin daño, pausa, muerte y recuperación de demo. CI pendiente; rama apilada sobre fase 3.1 hasta integración.
+
+
 ## 2026-12-22 — Combat Sandbox / Stomp System 3.1
 
 - Detector de cruce descendente y solape horizontal interpolado, objetivos únicos y snapshots inmutables; módulo combat independiente.
