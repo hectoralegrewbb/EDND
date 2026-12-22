@@ -43,6 +43,10 @@ Casos de jump buffer, ground pound, checkpoints y mejoras detalladas dependen de
 
 Unit: pulsación y liberación entre ticks, estados por fuente, direcciones opuestas, repetición, reset/dispose, gamepad simulado (dead zone, desconexión, neutralidad y acceso restringido). E2E: teclado + dos punteros, cancelación independiente, blur/focus, controles de 44 px en 320×568 y 800×360, regresión de viewport. Manual: gamepad estándar real (stick/D-pad, desconexión y reconexión), Android físico con dos dedos, minimizar y reanudar, rotar manteniendo controles. No considerar emulación como validación de hardware.
 
+## Lifecycle 1.3
+
+Unit: estados, bloqueos independientes, confirmación explícita, pausa manual persistente, arranque oculto, eventos duplicados, snapshots y dispose. E2E: contador de ticks congelado durante pausa real de Phaser, reset de input, retorno de foco sin reanudación automática, rotación y conservación del canvas, pagehide/pageshow persistidos simulados. Regresión de input actualizada para exigir Continuar tras recuperar foco. Manual: alternar pestañas, minimizar, bloquear Android, volver, probar navegación atrás/adelante con BFCache real y gamepad mantenido. No confundir eventos simulados con prueba del navegador/host real.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

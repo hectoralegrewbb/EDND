@@ -1,6 +1,6 @@
 # Mapa de módulos v0.1
 
-Estado: arquitectura objetivo. Viewport 1.1 integrado; fase 1.2 agrega input y adaptadores de diagnóstico. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
+Estado: arquitectura objetivo. Input 1.2 integrado; fase 1.3 agrega lifecycle y su composición. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
 
 ## Estructura objetivo
 
@@ -88,6 +88,14 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - InputTypes.ts: acciones, contratos de fuente/adaptador y configuración.
 - adapters/: teclado por código físico, touch por pointerId, gamepad estándar por índice. No importan Phaser ni viewport.
 - src/config/input.ts: mapeos diagnósticos y dead zone; src/main.ts compone adaptadores y muestra el último snapshot, sin modificar viewport ni gameplay.
+
+### Platform Lifecycle (fase 1.3)
+
+- src/platform/lifecycle/index.ts: API pública y tipos.
+- LifecycleManager.ts: estados, motivos, start, pause, resume, getSnapshot, subscribe y dispose. Consume LifecycleSource, sin DOM ni motor.
+- LifecycleTypes.ts: contratos de host, snapshots y motivos.
+- BrowserLifecycleAdapter.ts: traducción de eventos del navegador y limpieza de listeners.
+- src/main.ts: coordina lifecycle, input y Phaser por APIs públicas; diagnóstico DOM y contador de ticks. Viewport conserva su API e implementación.
 
 ## Dependencias
 

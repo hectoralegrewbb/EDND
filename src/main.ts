@@ -4,6 +4,8 @@ import { createBrowserViewportSource, ViewportManager } from './modules/viewport
 import type { ViewportMetrics } from './modules/viewport';
 import { GamepadAdapter, InputManager, KeyboardAdapter, TouchAdapter } from './modules/input';
 import type { InputSnapshot } from './modules/input';
+import { createBrowserLifecycleSource, LifecycleManager } from './platform/lifecycle';
+import type { LifecycleSnapshot } from './platform/lifecycle';
 import './styles/global.css';
 
 const status = document.querySelector<HTMLParagraphElement>('#status');
@@ -14,7 +16,23 @@ const surface = document.querySelector<HTMLDivElement>('#game-surface');
 const controls = document.querySelector<HTMLElement>('#input-controls');
 const inputState = document.querySelector<HTMLParagraphElement>('#input-state');
 
-if (!status || !retry || !parent || !surface || !controls || !inputState) {
+const lifecyclePanel = document.querySelector<HTMLElement>('#lifecycle-panel');
+const lifecycleState = document.querySelector<HTMLParagraphElement>('#lifecycle-state');
+const resume = document.querySelector<HTMLButtonElement>('#resume-game');
+const tickCounter = document.querySelector<HTMLElement>('#simulation-ticks');
+
+if (
+  !status ||
+  !retry ||
+  !parent ||
+  !surface ||
+  !controls ||
+  !inputState ||
+  !lifecyclePanel ||
+  !lifecycleState ||
+  !resume ||
+  !tickCounter
+) {
   throw new Error('Bootstrap markup is incomplete');
 }
 
@@ -24,6 +42,10 @@ const gameParent = parent;
 const gameSurface = surface;
 const inputControls = controls;
 const inputStatus = inputState;
+const lifecycleRoot = lifecyclePanel;
+const lifecycleStatus = lifecycleState;
+const resumeButton = resume;
+const ticksElement = tickCounter;
 const inputButtons = [...inputControls.querySelectorAll<HTMLButtonElement>('button')];
 
 function renderInput(snapshot: InputSnapshot): void {
@@ -61,12 +83,14 @@ async function bootstrap(): Promise<void> {
   let disposeViewport: (() => void) | undefined;
   let destroyGame: (() => void) | undefined;
   let disposeInput: (() => void) | undefined;
+  let disposeLifecycle: (() => void) | undefined;
 
   function cleanup(): void {
     if (disposed) return;
     disposed = true;
     window.clearTimeout(timeout);
     window.removeEventListener('pagehide', onPageHide);
+    disposeLifecycle?.();
     disposeInput?.();
     disposeViewport?.();
     destroyGame?.();
@@ -99,42 +123,52 @@ async function bootstrap(): Promise<void> {
       new TouchAdapter(inputControls),
       new GamepadAdapter(gamepadConfig),
     ]);
-    let inputActive = !document.hidden;
+    disposeInput = () => {
+      input.dispose();
+      renderInput(input.getSnapshot());
+      for (const button of inputButtons) button.disabled = true;
+    };
+
+    const lifecycle = new LifecycleManager(createBrowserLifecycleSource(window, document));
+    disposeLifecycle = () => lifecycle.dispose();
+    let ticks = 0;
 
     function resetInput(): void {
       input.reset();
       renderInput(input.getSnapshot());
     }
 
-    function suspendInput(): void {
-      inputActive = false;
+    function renderLifecycle(snapshot: LifecycleSnapshot): void {
+      lifecycleRoot.dataset.state = snapshot.state;
+      const running = snapshot.state === 'running';
+      for (const button of inputButtons) button.disabled = !running;
+      resumeButton.hidden = running || snapshot.state === 'booting';
+      resumeButton.disabled = !snapshot.canResume;
+      const labels = {
+        booting: 'Inicializando',
+        running: 'Simulación activa',
+        paused: snapshot.canResume ? 'En pausa. Confirmá para continuar.' : 'Esperando foco',
+        suspended: 'Simulación suspendida',
+        disposed: 'Simulación finalizada',
+      };
+      lifecycleStatus.textContent = labels[snapshot.state];
+    }
+
+    function applyLifecycle(snapshot: LifecycleSnapshot): void {
       resetInput();
+      if (snapshot.state === 'running') {
+        if (game.isPaused) {
+          game.loop.resetDelta();
+          game.resume();
+        }
+      } else if (snapshot.state !== 'booting' && !game.isPaused) {
+        game.pause();
+      }
+      renderLifecycle(snapshot);
     }
 
-    function resumeInput(): void {
-      resetInput();
-      inputActive = !document.hidden;
-    }
-
-    function onVisibility(): void {
-      if (document.hidden) suspendInput();
-      else resumeInput();
-    }
-
-    window.addEventListener('blur', suspendInput);
-    window.addEventListener('focus', resumeInput);
-    window.addEventListener('pagehide', suspendInput);
-    window.addEventListener('pageshow', resumeInput);
-    document.addEventListener('visibilitychange', onVisibility);
-    disposeInput = () => {
-      window.removeEventListener('blur', suspendInput);
-      window.removeEventListener('focus', resumeInput);
-      window.removeEventListener('pagehide', suspendInput);
-      window.removeEventListener('pageshow', resumeInput);
-      document.removeEventListener('visibilitychange', onVisibility);
-      input.dispose();
-      renderInput(input.getSnapshot());
-      for (const button of inputButtons) button.disabled = true;
+    const handleResume = () => {
+      lifecycle.resume();
     };
 
     const game = new Phaser.Game({
@@ -154,15 +188,30 @@ async function bootstrap(): Promise<void> {
           statusElement.dataset.state = 'ready';
           statusElement.textContent = 'Motor gráfico listo · prueba técnica';
           window.clearTimeout(timeout);
-          for (const button of inputButtons) button.disabled = false;
-          renderInput(input.getSnapshot());
+          lifecycle.start();
+          applyLifecycle(lifecycle.getSnapshot());
         },
         update() {
-          if (!disposed && inputActive) renderInput(input.sample());
+          if (disposed) return;
+          ticks += 1;
+          ticksElement.textContent = String(ticks);
+          if (lifecycle.getSnapshot().state !== 'running') return;
+          const snapshot = input.sample();
+          renderInput(snapshot);
+          if (snapshot.actions.pause.pressed) lifecycle.pause();
         },
       },
     });
     destroyGame = () => game.destroy(true);
+    const unsubscribeLifecycle = lifecycle.subscribe(applyLifecycle);
+    resumeButton.addEventListener('click', handleResume);
+    disposeLifecycle = () => {
+      resumeButton.removeEventListener('click', handleResume);
+      unsubscribeLifecycle();
+      lifecycle.dispose();
+      renderLifecycle(lifecycle.getSnapshot());
+    };
+    renderLifecycle(lifecycle.getSnapshot());
 
     const unsubscribe = viewport.subscribe((metrics) => {
       applyViewport(metrics);
