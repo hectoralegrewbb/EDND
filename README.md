@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 0 (Foundation), documentación inicial. Aún no existe una build jugable.
+**Estado:** fase 0.2 (Toolchain), configuración inicial en validación. Aún no existe una build jugable.
 
 ## Stack y plataformas
 
@@ -25,7 +25,21 @@ Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos 
 
 ## Desarrollo
 
-La fase siguiente configurará Node, npm, TypeScript, Phaser y Vite, fijará versiones y añadirá scripts de desarrollo, compilación y pruebas. Los comandos npm todavía no están disponibles.
+Node 24.24.0 y npm 11.21.3 (ver .nvmrc y package.json). Phaser 4.3.0, TypeScript 5.9.3 y Vite 8.4.5 con versiones exactas. El lockfile inicial aún debe generarse mediante npm real y versionarse antes del merge.
+
+```sh
+npm install --package-lock-only --ignore-scripts # Solo inicialización, si falta el lockfile
+npm ci
+npm run dev
+npm run build
+npm run preview
+npx playwright install chromium firefox
+npm run check
+```
+
+Scripts adicionales: typecheck, lint, format, format:check, test, test:watch y test:e2e (requiere build previa). En Android físico, usar `npm run dev:lan` y abrir la IP de la PC con puerto 5173 en una red confiable. El servidor normal escucha solo localhost; no exponerlo a Internet. El canvas actual es exclusivamente una prueba técnica, no una resolución de juego aprobada.
+
+CI comprueba instalación, tipos, formato, lint, unit, build, E2E y audit; no despliega. El primer push de chore/toolchain permite generar el lockfile como artefacto temporal de revisión. Pull requests y main requieren el lockfile versionado. No considerar la fase completa hasta obtener pruebas reales.
 
 Antes de modificar un módulo: identificar sus APIs y dependencias, presentar plan, riesgo y pruebas; pedir aprobación si se afectan varios módulos o el despliegue. Mantener firmas y estructura, no refactorizar fuera del alcance y actualizar el changelog. Documentación en español, identificadores de código en inglés.
 

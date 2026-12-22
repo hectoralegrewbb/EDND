@@ -1,6 +1,6 @@
 # Mapa de módulos v0.1
 
-Estado: arquitectura objetivo, no hay módulos implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
+Estado: arquitectura objetivo. Fase 0.2 agrega únicamente bootstrap técnico, estilos y pruebas; no hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
 
 ## Estructura objetivo
 
@@ -64,6 +64,13 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 | viewport | Layout, orientación, escalado | metrics, subscribe | Adaptador de pantalla |
 | platform | Particularidades de host | lifecycle, storage, display | APIs del host |
 | scenes | Orquestar módulos por escena | Ciclo Phaser | APIs públicas |
+
+## Implementación actual
+
+- src/main.ts: entrada privada (sin exports), consume Phaser, DOM y estilos; render de diagnóstico y estado de carga/error. No implementa mecánicas.
+- src/styles/global.css: layout de prueba, safe areas y canvas pixelado.
+- tests/unit/toolchain.test.ts: contratos de build y HTML; tests/e2e/bootstrap.spec.ts: inicio del motor y adaptación de viewport.
+- Configuración de raíz y CI: infraestructura, no API de gameplay. package-lock.json pendiente de generación real.
 
 ## Dependencias
 

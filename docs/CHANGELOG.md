@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Foundation / Toolchain v0.2
+
+- Configuración de Phaser 4.3.0, TypeScript 5.9.3, Vite 8.4.5, Node 24.24.0, npm 11.21.3; herramientas de calidad y testing con versiones directas exactas.
+- Bootstrap de render técnico sin gameplay; CSS fluido, carga y recuperación de error. No se aprueba una resolución de producción.
+- CI de solo lectura en chore/toolchain y main, sin despliegue. Servidor local por defecto, LAN explícita para pruebas Android.
+- Pendiente: package-lock.json auténtico, instalación, lint, formato, typecheck, build, unit, E2E, audit y prueba Android física. El entorno de ejecución local tiene Node 22.16.0/npm 10.9.2 y DNS npm EAI_AGAIN. CI permite generar un lockfile inicial como artefacto en la rama de trabajo; debe revisarse y versionarse antes del merge.
+- No se modifican GDD, seguridad ni decisiones pendientes de diseño. No se incorpora gameplay, almacenamiento, backend ni empaquetadores.
+
 ## 2026-12-22 — Foundation / documentación v0.1
 
 ### Aprobado
