@@ -22,7 +22,7 @@ body {
 
 #app {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   justify-items: center;
   gap: 0.5rem;
   block-size: 100vh;
@@ -108,4 +108,36 @@ button:disabled {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+#input-diagnostics {
+  display: grid;
+  gap: 0.25rem;
+  inline-size: min(100%, 32rem);
+  min-inline-size: 0;
+}
+
+#input-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  touch-action: none;
+}
+
+#input-controls button {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0.25rem;
+  font-size: clamp(0.75rem, 3vw, 1rem);
+  user-select: none;
+}
+
+#input-controls button[data-held='true'] {
+  background: #1d2030;
+  border-color: #87a653;
+}
+
+#input-state {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }

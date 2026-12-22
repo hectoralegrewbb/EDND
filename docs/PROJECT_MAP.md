@@ -1,6 +1,6 @@
 # Mapa de módulos v0.1
 
-Estado: arquitectura objetivo. Foundation 0.2 integrado; fase 1.1 agrega el módulo viewport y su integración en el bootstrap. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
+Estado: arquitectura objetivo. Viewport 1.1 integrado; fase 1.2 agrega input y adaptadores de diagnóstico. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
 
 ## Estructura objetivo
 
@@ -50,7 +50,7 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 | Módulo | Responsabilidad | API conceptual | Consume |
 | --- | --- | --- | --- |
 | core/config | Composición, ciclo de vida y configuración tipada | Bootstrap, configuración | APIs públicas, plataforma |
-| input | Unificar acciones y estados | InputSnapshot, reset, sample | Adaptadores de teclado, touch, gamepad |
+| input | Unificar acciones y estados | InputSnapshot, sample, getSnapshot, reset, dispose | Adaptadores de teclado, touch, gamepad |
 | player | Movimiento, estados, habilidades | update, reset, snapshot | InputSnapshot, consultas de colisión |
 | camera | Seguimiento y anticipación | update, reset | Estado de jugador, viewport, límites de mundo |
 | combat | Salud, daño, stomp | aplicar daño, consultar salud | Contratos de contacto y entidades |
@@ -80,6 +80,14 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - ViewportManager.ts: snapshots, suscripciones y adaptador de navegador; dispose libera observadores y listeners.
 - src/config/viewport.ts: configuración de diagnóstico, consumida por src/main.ts; no define resolución final de gameplay.
 - src/main.ts: composición de viewport y Phaser; consume únicamente index.ts; CSS aplica safe areas y centra la superficie. Pruebas unitarias y E2E cubren cálculo, ciclo de vida y resizing.
+
+### Input (fase 1.2)
+
+- src/modules/input/index.ts: API pública, tipos y adaptadores KeyboardAdapter, TouchAdapter, GamepadAdapter.
+- InputManager.ts: agrega estados por adaptador y fuente, consume transiciones una vez por sample(), snapshots inmutables, reset y dispose.
+- InputTypes.ts: acciones, contratos de fuente/adaptador y configuración.
+- adapters/: teclado por código físico, touch por pointerId, gamepad estándar por índice. No importan Phaser ni viewport.
+- src/config/input.ts: mapeos diagnósticos y dead zone; src/main.ts compone adaptadores y muestra el último snapshot, sin modificar viewport ni gameplay.
 
 ## Dependencias
 

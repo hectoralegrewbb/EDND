@@ -37,7 +37,11 @@ El módulo viewport no importa Phaser, UI ni gameplay. Su fuente de medidas es i
 
 src/config/viewport.ts define tamaño lógico y preferencia de escala (160×160 diagnóstico, no diseño aprobado). calculateScale calcula el mayor factor entero que cabe cuando es posible y usa ajuste proporcional fraccional si no cabe 1×. Si no hay espacio, informa unavailable. El bootstrap centra una superficie dentro de #game y aplica las dimensiones calculadas. Phaser FIT usa esa superficie y getParentBounds() relee las dimensiones del padre antes de scale.refresh(), que actualiza sus límites y coordenadas de input. No se cambia la resolución de simulación, no se reinicia la escena al rotar. La API pública del módulo está en index.ts; no hay acceso desde otros módulos a sus archivos internos. Limpieza de observadores/listeners en dispose y del bootstrap en pagehide no persistido, fallo y HMR.
 
-Pendiente: validación de CI de fase 1.1 y Android físico (notch, barras dinámicas, WebView/GPU y orientación real).
+CI 51078555931 aprobado y PR #2 integrado. Pendiente: Android físico (notch, barras dinámicas, WebView/GPU y orientación real).
+
+## Fase 1.2: Input Manager
+
+Acciones moveLeft, moveRight, jump, pause y confirm. Cada adaptador comunica conjuntos por fuente; el manager agrega por unión, acumula transiciones globales pressed/released incluso entre ticks, y produce snapshots inmutables. Direcciones opuestas resultan en moveX=0; getSnapshot no consume transiciones; sample las consume una vez. Diagnóstico muestrea por update de escena; en gameplay se deberá muestrear una vez por tick de simulación. Reset limpia estados y edges; dispose libera adaptadores. Teclado ignora repetición y campos editables, touch usa captura por pointerId, gamepad estándar consulta estado y aplica dead zone 0.20; tras reset espera neutralidad antes de aceptar un gamepad mantenido. Mapeo diagnóstico de gamepad: botón 0 salto, 1 confirmación; resolución contextual de menú queda pendiente. El estado se mantiene en memoria de sesión, no se almacena ni transmite. Bootstrap suspende muestreo y limpia input en blur, pagehide y documento oculto; reanuda al foco/visibilidad. El ciclo de vida completo de simulación se reserva para 1.3. Sin cambios en API viewport, dependencias ni resolución lógica.
 
 ## Recursos, rendimiento y ciclo de vida
 
