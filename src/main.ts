@@ -96,6 +96,7 @@ async function bootstrap(): Promise<void> {
     const unsubscribe = viewport.subscribe((metrics) => {
       applyViewport(metrics);
       if (metrics.factor > 0 && statusElement.dataset.state === 'ready') {
+        game.scale.getParentBounds();
         game.scale.refresh();
       }
     });

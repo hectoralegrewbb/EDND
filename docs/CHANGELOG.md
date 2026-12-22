@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Cross-platform Core / corrección de resize 1.1
+
+- CI 51077976425: formato, tipos, lint, unit y build aprobados; E2E: 10 aprobados y 5 fallidos, todos en resize del contenedor con safe areas simuladas. La traza muestra superficie de 80×80 CSS px y canvas de 480×480 CSS px, con resolución interna intacta.
+- Corrección acotada al bootstrap: Scale Manager relee los límites del padre con getParentBounds() antes de refresh(). Se conserva la API de viewport y la prueba E2E original; sin cambios de dependencias ni gameplay.
+- Pendiente: nueva ejecución CI y validación en Android físico.
+
+
 ## 2026-12-22 — Cross-platform Core / Viewport 1.1
 
 - Foundation 0.2: CI de push 51075457749 y PR 51075543418 aprobados; PR #1 integrado en main mediante merge 19755654e16156c31a953ae059e53490ef17ccb2.
