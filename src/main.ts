@@ -3,6 +3,8 @@ import { combatSandboxConfig } from './config/combatSandbox';
 import type { CombatSnapshot, HealthSnapshot } from './modules/combat';
 import { enemySandboxConfig } from './config/enemySandbox';
 import type { EnemySnapshot } from './modules/enemies';
+import { hazardSandboxConfig } from './config/hazardSandbox';
+import type { HazardSnapshot } from './modules/hazards';
 import { healthSandboxConfig } from './config/healthSandbox';
 import { descentSandboxConfig } from './config/descentSandbox';
 import type { CameraSnapshot } from './modules/camera';
@@ -167,6 +169,19 @@ function renderEnemies(snapshots: readonly EnemySnapshot[]): void {
   }
 }
 
+function renderHazards(snapshots: readonly HazardSnapshot[]): void {
+  const steam = snapshots.find((hazard) => hazard.id === 'steam');
+  if (!steam) return;
+  markerElement.dataset.steamPhase = steam.phase;
+  markerElement.dataset.steamRemainingMs = String(steam.remainingMs ?? 0);
+  const label = document.querySelector<HTMLElement>('#hazard-state');
+  if (label) {
+    label.hidden = false;
+    const phases = { warning: 'Aviso', active: 'Activo', rest: 'Reposo' };
+    label.textContent = `Vapor: ${phases[steam.phase]}`;
+  }
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -229,19 +244,24 @@ async function bootstrap(): Promise<void> {
     const mode = new URLSearchParams(window.location.search).get('mode');
     const descent = mode === 'descent';
     const enemies = mode === 'enemies';
-    const health = mode === 'health' || enemies;
+    const hazards = mode === 'hazards';
+    const health = mode === 'health' || enemies || hazards;
     const combat = mode === 'combat' || health;
     const movement = mode === 'movement' || descent || combat;
     const layouts = {
+      hazards: hazardSandboxConfig,
       enemies: enemySandboxConfig,
       health: healthSandboxConfig,
       combat: combatSandboxConfig,
       descent: descentSandboxConfig,
     };
-    const layout =
-      mode === 'enemies' || mode === 'health' || mode === 'combat' || mode === 'descent'
-        ? layouts[mode]
-        : movementSandboxConfig;
+    const isLayout =
+      mode === 'hazards' ||
+      mode === 'enemies' ||
+      mode === 'health' ||
+      mode === 'combat' ||
+      mode === 'descent';
+    const layout = isLayout ? layouts[mode] : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
     const displayConfig = movement
@@ -322,7 +342,9 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (enemies) {
+      if (hazards) {
+        statusElement.textContent = 'Hazard Sandbox 3.4 · peligros';
+      } else if (enemies) {
         statusElement.textContent = 'Enemy Sandbox 3.3 · patrullaje';
       } else if (health) {
         statusElement.textContent = 'Combat Sandbox 3.2 · salud y daño';
@@ -361,6 +383,7 @@ async function bootstrap(): Promise<void> {
             }
           : undefined,
         enemies ? renderEnemies : undefined,
+        hazards ? renderHazards : undefined,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;

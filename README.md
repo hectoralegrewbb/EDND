@@ -62,6 +62,8 @@ Modo `?mode=health`: salud diagnóstica, daño por contacto, inmunidad temporal,
 
 Modo `?mode=enemies`: enemigos patrulleros de geometría provisional, límites de plataforma, stomp y daño de contacto. Disponible tras validación.
 
+Modo `?mode=hazards`: pinchos y vapor con aviso, daño activo y reposo, integrados con salud. Disponible tras CI.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.

@@ -152,6 +152,12 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/config/enemySandbox.ts: tres patrullas en plataformas continuas.
 - Combat recibe posiciones horizontales opcionales; la escena compone enemigos, combate y salud vía APIs públicas. No modifica player ni plataforma.
 
+### Environmental Hazards (fase 3.4)
+
+- src/modules/hazards/index.ts: HazardController y contratos de rectángulos, configuración, fases y snapshots.
+- src/config/hazardSandbox.ts: pinchos estáticos y vapor temporizado.
+- MovementSandboxScene compone hazards y health por APIs públicas, sin modificar player, viewport o lifecycle. main presenta fases.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

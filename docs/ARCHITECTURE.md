@@ -93,6 +93,10 @@ HealthController puro del módulo combat, configuración validada (3 corazones i
 
 Módulo enemies puro con PatrolController y snapshots inmutables. Patrulla horizontal por ticks de 60 Hz, rango de coordenada izquierda explícito, inversión al llegar a extremos y clamp de sobrante (sin atravesar bordes). La escena valida que todo el rango y ancho del enemigo se apoyen en una plataforma continua y que coincida con un objetivo registrado. StompController.update admite posiciones horizontales opcionales, conserva firmas anteriores y resuelve cruce relativo entre jugador y objetivo; daño consulta posición actual. Derrota elimina patrulla y geometría en el mismo paso; pausa/muerte detienen actualización. Modo enemies separado, tres objetivos diagnósticos. No se añade persecución, pathfinding, gravedad de enemigos, sensores de terreno dinámico, arte ni persistencia. Los rangos y velocidades son experimentales.
 
+## Fase 3.4: Environmental Hazards
+
+HazardController puro en modules/hazards, rectángulos validados y snapshots inmutables. Peligro estático siempre activo; temporizado alterna aviso, actividad y reposo por tiempo de simulación. Solo contacto con fase activa causa daño. La escena presenta estados con geometría provisional y combina daños simultáneos por máximo, una llamada a HealthController por tick, compartiendo invulnerabilidad. Modo hazards aislado: pinchos y vapor con ciclos experimentales 2000/800/1200 ms. Pausa y muerte congelan fases; reset y recarga restauran estado. No hay persistencia, arte, lava definitiva ni lógica de producción de niveles.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.
