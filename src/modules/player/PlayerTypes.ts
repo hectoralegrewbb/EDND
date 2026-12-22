@@ -1,3 +1,10 @@
+export interface WallConfig {
+  readonly slideSpeed: number;
+  readonly jumpSpeedX: number;
+  readonly jumpSpeedY: number;
+  readonly lockMs: number;
+}
+
 export interface PlayerConfig {
   readonly moveSpeed: number;
   readonly gravity: number;
@@ -7,6 +14,7 @@ export interface PlayerConfig {
   readonly bodyHeight: number;
   readonly jumpCutSpeed?: number;
   readonly coyoteTimeMs?: number;
+  readonly wall?: WallConfig;
 }
 
 export type PlayerState = 'idle' | 'running' | 'jumping' | 'falling';
@@ -28,12 +36,15 @@ export interface BodySnapshot extends PlayerPosition {
 export interface PlayerSnapshot extends BodySnapshot {
   readonly facing: -1 | 1;
   readonly state: PlayerState;
+  readonly wallSliding?: boolean;
+  readonly wallJumping?: boolean;
 }
 
 export interface PlayerBody {
   read(): BodySnapshot;
   setVelocityX(value: number): void;
   setVelocityY(value: number): void;
+  setFallSpeedLimit?(value: number | null): void;
   reset(position: PlayerPosition): void;
   dispose(): void;
 }

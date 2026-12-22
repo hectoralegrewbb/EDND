@@ -7,4 +7,5 @@ export type {
   PlayerPosition,
   PlayerSnapshot,
   PlayerState,
+  WallConfig,
 } from './PlayerTypes';

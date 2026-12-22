@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Movement Sandbox / Wall Mechanics 2.3
+
+- Jump System 2.2: PR #7 integrado (2a7f17d), CI 51115543877 aprobado (60 unit/integración, 70 E2E, cero vulnerabilidades).
+- WallController interno, deslizamiento 65 px/s, impulso 140 horizontal/260 vertical, bloqueo 100 ms y salto de pared con corte. Repetición del mismo lado bloqueada hasta suelo o salto opuesto. Parámetros experimentales y diagnóstico.
+- Extensión de pared derecha del sandbox, pruebas unitarias y E2E. Pendiente CI y validación física. Sin arte, dependencias ni cambios en input, viewport o lifecycle.
+
+
 ## 2026-12-22 — Movement Sandbox / Jump System 2.2
 
 - Player Controller 2.1: PR #6 integrado (f22b6d1), CI aprobado (52 unit/integración, 65 E2E), publicación Pages verificada en CI 51113885748.

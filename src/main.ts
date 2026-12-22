@@ -93,10 +93,13 @@ function renderPlayer(snapshot: PlayerSnapshot, ticks: number): void {
   markerElement.dataset.ceiling = String(snapshot.touchingCeiling);
   if (snapshot.touchingCeiling) markerElement.dataset.ceilingHit = 'true';
   markerElement.dataset.state = snapshot.state;
+  markerElement.dataset.wallSliding = String(snapshot.wallSliding ?? false);
+  markerElement.dataset.wallJumping = String(snapshot.wallJumping ?? false);
   markerElement.dataset.jump = String(snapshot.state === 'jumping');
   const position = `X ${snapshot.x.toFixed(1)} · Y ${snapshot.y.toFixed(1)}`;
   const velocity = `VX ${snapshot.velocityX.toFixed(0)} · VY ${snapshot.velocityY.toFixed(0)}`;
-  markerElement.textContent = `${position} · ${velocity} · ${snapshot.state}`;
+  const state = snapshot.wallSliding ? 'wall slide' : snapshot.state;
+  markerElement.textContent = `${position} · ${velocity} · ${state}`;
   const previousMax = Number(markerElement.dataset.maxFallVy ?? 0);
   markerElement.dataset.maxFallVy = String(Math.max(previousMax, snapshot.velocityY));
 }

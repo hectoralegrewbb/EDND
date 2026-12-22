@@ -4,6 +4,7 @@ import type { BodySnapshot, PlayerBody, PlayerConfig, PlayerPosition } from '../
 
 export class ArcadeBodyAdapter implements PlayerBody {
   private disposed = false;
+  private fallLimit: number | null = null;
   private readonly config: PlayerConfig;
 
   constructor(
@@ -12,18 +13,23 @@ export class ArcadeBodyAdapter implements PlayerBody {
     private readonly release: () => void,
   ) {
     validatePlayerConfig(config);
-    this.config = Object.freeze({ ...config });
+    this.config = Object.freeze({
+      ...config,
+      ...(config.wall ? { wall: Object.freeze({ ...config.wall }) } : {}),
+    });
     body.setSize(config.bodyWidth, config.bodyHeight);
     body.setGravity(0, config.gravity);
-    body.setMaxVelocity(config.moveSpeed, Math.max(config.jumpSpeed, config.maxFallSpeed));
+    this.prepareStep();
     body.setBounce(0, 0);
     body.setCollideWorldBounds(true);
     body.allowRotation = false;
   }
 
   prepareStep(): void {
-    const limit = this.body.velocity.y < 0 ? this.config.jumpSpeed : this.config.maxFallSpeed;
-    this.body.setMaxVelocity(this.config.moveSpeed, limit);
+    const upward = Math.max(this.config.jumpSpeed, this.config.wall?.jumpSpeedY ?? 0);
+    const downward = this.fallLimit ?? this.config.maxFallSpeed;
+    const horizontal = Math.max(this.config.moveSpeed, this.config.wall?.jumpSpeedX ?? 0);
+    this.body.setMaxVelocity(horizontal, this.body.velocity.y < 0 ? upward : downward);
   }
 
   read(): BodySnapshot {
@@ -48,7 +54,12 @@ export class ArcadeBodyAdapter implements PlayerBody {
     this.body.setVelocityY(value);
   }
 
+  setFallSpeedLimit(value: number | null): void {
+    this.fallLimit = value;
+  }
+
   reset(position: PlayerPosition): void {
+    this.fallLimit = null;
     this.body.reset(position.x, position.y);
   }
 

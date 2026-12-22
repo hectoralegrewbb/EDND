@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 2.2 (Jump System), implementación en validación. Integration Sandbox conservado. Demo técnica, no gameplay de producción.
+**Estado:** fase 2.3 (Wall Mechanics), implementación en validación. Integration Sandbox conservado. Demo técnica, no gameplay de producción.
 
 ## Stack y plataformas
 
@@ -51,6 +51,8 @@ El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el mar
 Movement Sandbox: abrir `?mode=movement` en la demo web una vez integrado y publicado. A/D o flechas para caminar, espacio para salto simple, Escape para pausa, Continuar para reanudar. Rectángulos provisionales, gravedad y colisiones reales; no son arte ni balance definitivos. Parámetros en src/config/player.ts y escenario en src/config/movementSandbox.ts. La URL sin query conserva Integration Sandbox.
 
 En fase 2.2, soltar salto antes del ápice acorta el ascenso. Mantener salto conserva el impulso completo; coyote de 100 ms tras salir de plataforma, sin doble salto. Sin jump buffer.
+
+Fase 2.3: mantener dirección contra una pared mientras se cae limita el descenso; pulsar salto en contacto aéreo impulsa hacia el lado opuesto. El mismo lado no puede repetir salto hasta suelo o salto de pared opuesta. Pared de prueba extendida; parámetros experimentales en player.ts.
 
 ## Roadmap
 

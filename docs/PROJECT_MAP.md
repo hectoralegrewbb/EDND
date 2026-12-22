@@ -119,6 +119,12 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - PlayerController.update conserva llamada con InputSnapshot; duración de paso opcional. PlayerConfig añade jumpCutSpeed y coyoteTimeMs opcionales, configurados en src/config/player.ts.
 - MovementSandboxScene entrega duración del paso físico. Sin cambios internos en otros módulos.
 
+### Wall Mechanics (fase 2.3)
+
+- src/modules/player/WallController.ts: política interna de deslizamiento, impulso, bloqueo y lado consumido.
+- PlayerController coordina salto normal y pared; PlayerBody añade límite de caída opcional, adaptador Arcade lo aplica por paso. Configuración wall opcional; diagnóstico DOM.
+- Escenario de movimiento extiende pared derecha; sin nuevos módulos de plataforma.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

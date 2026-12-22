@@ -59,6 +59,10 @@ Unit: decisiones de salto, dirección, snapshots y validación. Integración: re
 
 Unit: salto corto, press/release en un paso, coyote en pasos 1 y 6, expiración tras seis pasos, consumo único, spawn, pausa, configuración inválida. E2E: comparar ápices corto/largo con observación de snapshots reales; mantener pruebas de colisión de techo con salto sostenido. Pendiente trayectoria física real a distintas tasas de render y prueba coyote en escena real. Regresión completa de fase 2.1.
 
+## Wall Mechanics 2.3
+
+Unit: slide solo hacia pared y descendiendo, límite restaurado al soltar, salto en ambos sentidos, bloqueo de seis pasos, no repetición del mismo lado, prioridad de salto normal, corte y validación. E2E: contacto con pared real, caída limitada y lanzamiento opuesto al input. Regresión completa de 130 pruebas. Pendiente prueba manual Android/gamepad y ajuste de sensación.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

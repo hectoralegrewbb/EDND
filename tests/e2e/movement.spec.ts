@@ -114,3 +114,24 @@ test('a short tap reaches a lower apex than a held jump', async ({ page }) => {
   expect(short).toBeLessThan(135);
   expect(full).toBeLessThan(115);
 });
+
+test('slides down the right wall and jumps away even while holding toward it', async ({ page }) => {
+  await page.goto('/?mode=movement');
+  const marker = page.locator('#marker-state');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await page.keyboard.down('ArrowRight');
+  await expect(marker).toHaveAttribute('data-right', 'true');
+  await page.keyboard.down('Space');
+  await expect(marker).toHaveAttribute('data-state', 'jumping');
+  await page.keyboard.up('Space');
+  await expect(marker).toHaveAttribute('data-wall-sliding', 'true');
+  const velocity = Number(await marker.getAttribute('data-vy'));
+  expect(velocity).toBeGreaterThanOrEqual(0);
+  expect(velocity).toBeLessThanOrEqual(65);
+  await page.keyboard.down('Space');
+  await expect(marker).toHaveAttribute('data-wall-jumping', 'true');
+  await expect(marker).toHaveAttribute('data-vx', '-140');
+  await page.keyboard.up('Space');
+  await page.keyboard.up('ArrowRight');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+});
