@@ -300,13 +300,17 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (health) statusElement.textContent = 'Combat Sandbox 3.2 · salud y daño';
-      else if (combat) statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
-      else if (descent) statusElement.textContent = 'Descent Sandbox · cámara vertical';
-      else if (movement) {
+      if (health) {
+        statusElement.textContent = 'Combat Sandbox 3.2 · salud y daño';
+      } else if (combat) {
+        statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
+      } else if (descent) {
+        statusElement.textContent = 'Descent Sandbox · cámara vertical';
+      } else if (movement) {
         statusElement.textContent = 'Movement Sandbox 2.3.2 · resistencia de agarre';
+      } else {
+        statusElement.textContent = 'Motor gráfico listo · prueba técnica';
       }
-      else statusElement.textContent = 'Motor gráfico listo · prueba técnica';
       window.clearTimeout(timeout);
       runtime.start();
     };
