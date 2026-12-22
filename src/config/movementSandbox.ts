@@ -1,3 +1,4 @@
+import type { GoalRect } from '../modules/progression';
 import type { HazardConfig } from '../modules/hazards';
 import type { PatrolConfig } from '../modules/enemies';
 import type { HealthConfig, StompTarget } from '../modules/combat';
@@ -24,6 +25,7 @@ export interface MovementSandboxLayout {
   readonly health?: HealthConfig;
   readonly patrols?: readonly PatrolConfig[];
   readonly hazards?: readonly HazardConfig[];
+  readonly goal?: GoalRect;
 }
 
 export const movementSandboxConfig = {

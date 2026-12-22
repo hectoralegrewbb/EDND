@@ -64,6 +64,8 @@ Modo `?mode=enemies`: enemigos patrulleros de geometría provisional, límites d
 
 Modo `?mode=hazards`: pinchos y vapor con aviso, daño activo y reposo, integrados con salud. Disponible tras CI.
 
+Modo `?mode=slice`: recorrido diagnóstico integrado de principio a fin, salida verde al fondo y reinicio explícito. No es el nivel 1 definitivo.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.

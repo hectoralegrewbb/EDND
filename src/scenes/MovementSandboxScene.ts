@@ -8,6 +8,8 @@ import type { MovementSandboxLayout } from '../config/movementSandbox';
 import { CameraController } from '../modules/camera';
 import type { CameraSnapshot } from '../modules/camera';
 import { HealthController, StompController } from '../modules/combat';
+import { GoalController } from '../modules/progression';
+import type { RunSnapshot } from '../modules/progression';
 import { HazardController } from '../modules/hazards';
 import type { HazardSnapshot } from '../modules/hazards';
 import { PatrolController } from '../modules/enemies';
@@ -19,6 +21,7 @@ export class MovementSandboxScene extends Phaser.Scene {
   private cameraController: CameraController | undefined;
   private combat: StompController | undefined;
   private health: HealthController | undefined;
+  private goal: GoalController | undefined;
   private readonly targets = new Map<string, Phaser.GameObjects.Rectangle>();
   private readonly patrols = new Map<string, PatrolController>();
   private readonly hazards = new Map<string, HazardController>();
@@ -38,6 +41,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     private readonly onHealth?: (snapshot: HealthSnapshot) => void,
     private readonly onEnemies?: (snapshots: readonly EnemySnapshot[]) => void,
     private readonly onHazards?: (snapshots: readonly HazardSnapshot[]) => void,
+    private readonly onRun?: (snapshot: RunSnapshot) => void,
   ) {
     super({ key: 'MovementSandbox' });
     this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
@@ -96,6 +100,21 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.health = this.layout.health ? new HealthController(this.layout.health) : undefined;
     if (this.health) this.onHealth?.(this.health.getSnapshot());
     this.createHazards();
+    const goal = this.layout.goal;
+    if (goal) {
+      if (
+        !this.health ||
+        goal.x < 0 ||
+        goal.y < 0 ||
+        goal.x + goal.width > width ||
+        goal.y + goal.height > height
+      ) {
+        throw new RangeError('Goal requires health and valid world bounds');
+      }
+      this.goal = new GoalController(goal);
+      this.add.rectangle(goal.x, goal.y, goal.width, goal.height, 0x579b80, 0.65).setOrigin(0);
+      this.onRun?.(this.goal.getSnapshot());
+    }
     const shape = this.add.rectangle(
       spawn.x,
       spawn.y,
@@ -200,6 +219,20 @@ export class MovementSandboxScene extends Phaser.Scene {
     if (after !== before) this.onHealth?.(after);
   }
 
+  private resolveGoal(snapshot: PlayerSnapshot): void {
+    if (!this.goal) return;
+    const before = this.goal.getSnapshot();
+    const alive = this.health?.getSnapshot().dead === false;
+    const current = this.goal.update(this.combatRect(snapshot), snapshot.grounded, alive);
+    if (current !== before) this.onRun?.(current);
+  }
+
+  private isTerminal(): boolean {
+    return (
+      this.health?.getSnapshot().dead === true || this.goal?.getSnapshot().status === 'completed'
+    );
+  }
+
   private presentCamera(targetY: number): void {
     const snapshot = this.cameraController?.update(targetY);
     if (!snapshot) return;
@@ -221,6 +254,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.cameraController = undefined;
     this.combat = undefined;
     this.health = undefined;
+    this.goal = undefined;
     this.targets.clear();
     this.patrols.clear();
     this.hazards.clear();
@@ -230,9 +264,9 @@ export class MovementSandboxScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const player = this.player;
     const adapter = this.adapter;
-    if (!player || !adapter || this.health?.getSnapshot().dead) return;
+    if (!player || !adapter || this.isTerminal()) return;
     this.clock.advance(delta, () => {
-      if (this.health?.getSnapshot().dead) return false;
+      if (this.isTerminal()) return false;
       const input = this.runtime.samplePhysicsInput();
       if (!input) return false;
       const before = player.getSnapshot();
@@ -246,7 +280,8 @@ export class MovementSandboxScene extends Phaser.Scene {
       this.ticks += 1;
       this.onFrame(snapshot, this.ticks);
       this.resolveHealth(snapshot, stepMs);
-      return true;
+      this.resolveGoal(snapshot);
+      return !this.isTerminal();
     });
   }
 }

@@ -3,6 +3,8 @@ import { combatSandboxConfig } from './config/combatSandbox';
 import type { CombatSnapshot, HealthSnapshot } from './modules/combat';
 import { enemySandboxConfig } from './config/enemySandbox';
 import type { EnemySnapshot } from './modules/enemies';
+import { verticalSliceConfig } from './config/verticalSlice';
+import type { RunSnapshot } from './modules/progression';
 import { hazardSandboxConfig } from './config/hazardSandbox';
 import type { HazardSnapshot } from './modules/hazards';
 import { healthSandboxConfig } from './config/healthSandbox';
@@ -182,6 +184,20 @@ function renderHazards(snapshots: readonly HazardSnapshot[]): void {
   }
 }
 
+function renderRun(snapshot: RunSnapshot): void {
+  markerElement.dataset.runStatus = snapshot.status;
+  const label = document.querySelector<HTMLElement>('#run-state');
+  if (label) {
+    label.hidden = false;
+    const labels = {
+      running: 'Objetivo: alcanzá la salida verde al fondo',
+      completed: 'Recorrido completado',
+      failed: 'Recorrido fallido',
+    };
+    label.textContent = labels[snapshot.status];
+  }
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -242,13 +258,15 @@ async function bootstrap(): Promise<void> {
     if (disposed) return;
 
     const mode = new URLSearchParams(window.location.search).get('mode');
-    const descent = mode === 'descent';
-    const enemies = mode === 'enemies';
-    const hazards = mode === 'hazards';
+    const slice = mode === 'slice';
+    const descent = mode === 'descent' || slice;
+    const enemies = mode === 'enemies' || slice;
+    const hazards = mode === 'hazards' || slice;
     const health = mode === 'health' || enemies || hazards;
     const combat = mode === 'combat' || health;
     const movement = mode === 'movement' || descent || combat;
     const layouts = {
+      slice: verticalSliceConfig,
       hazards: hazardSandboxConfig,
       enemies: enemySandboxConfig,
       health: healthSandboxConfig,
@@ -256,6 +274,7 @@ async function bootstrap(): Promise<void> {
       descent: descentSandboxConfig,
     };
     const isLayout =
+      mode === 'slice' ||
       mode === 'hazards' ||
       mode === 'enemies' ||
       mode === 'health' ||
@@ -286,12 +305,14 @@ async function bootstrap(): Promise<void> {
     const lifecycle = new LifecycleManager(createBrowserLifecycleSource(window, document));
     disposeLifecycle = () => lifecycle.dispose();
     let gameOver = false;
+    let runComplete = false;
     function renderLifecycle(snapshot: LifecycleSnapshot): void {
       lifecycleRoot.dataset.state = snapshot.state;
-      const running = snapshot.state === 'running' && !gameOver;
+      const terminal = gameOver || runComplete;
+      const running = snapshot.state === 'running' && !terminal;
       for (const button of inputButtons) button.disabled = !running;
-      resumeButton.hidden = gameOver || running || snapshot.state === 'booting';
-      resumeButton.disabled = gameOver || !snapshot.canResume;
+      resumeButton.hidden = terminal || running || snapshot.state === 'booting';
+      resumeButton.disabled = terminal || !snapshot.canResume;
       const labels = {
         booting: 'Inicializando',
         running: 'Simulación activa',
@@ -299,9 +320,13 @@ async function bootstrap(): Promise<void> {
         suspended: 'Simulación suspendida',
         disposed: 'Simulación finalizada',
       };
-      lifecycleStatus.textContent = gameOver
-        ? 'Sin vida. Reiniciá la prueba.'
-        : labels[snapshot.state];
+      if (runComplete) {
+        lifecycleStatus.textContent = 'Salida alcanzada. Recorrido completado.';
+      } else if (gameOver) {
+        lifecycleStatus.textContent = 'Sin vida. Reiniciá la prueba.';
+      } else {
+        lifecycleStatus.textContent = labels[snapshot.state];
+      }
     }
 
     let resetMovementClock: (() => void) | undefined;
@@ -319,7 +344,7 @@ async function bootstrap(): Promise<void> {
     }
 
     const handleResume = () => {
-      if (!gameOver) runtime.resume();
+      if (!gameOver && !runComplete) runtime.resume();
     };
 
     const runtime = new GameRuntime(
@@ -342,7 +367,9 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (hazards) {
+      if (slice) {
+        statusElement.textContent = 'Vertical Slice 4.1 · recorrido técnico';
+      } else if (hazards) {
         statusElement.textContent = 'Hazard Sandbox 3.4 · peligros';
       } else if (enemies) {
         statusElement.textContent = 'Enemy Sandbox 3.3 · patrullaje';
@@ -384,6 +411,17 @@ async function bootstrap(): Promise<void> {
           : undefined,
         enemies ? renderEnemies : undefined,
         hazards ? renderHazards : undefined,
+        slice
+          ? (snapshot) => {
+              renderRun(snapshot);
+              if (snapshot.status === 'completed' && !runComplete) {
+                runComplete = true;
+                retryButton.textContent = 'Volver a jugar';
+                retryButton.hidden = false;
+                lifecycle.pause();
+              }
+            }
+          : undefined,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;
