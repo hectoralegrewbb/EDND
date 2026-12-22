@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 1.5 (Demo web de desarrollo), publicación en validación. Integration Sandbox 1.4 integrado en main. Demo técnica, no gameplay de producción.
+**Estado:** fase 2.1 (Player Controller), implementación en validación. Integration Sandbox conservado. Demo técnica, no gameplay de producción.
 
 ## Stack y plataformas
 
@@ -47,6 +47,8 @@ El panel de diagnóstico muestra dirección y acciones mantenidas. Teclado: A/D 
 El panel de ciclo de vida muestra los ticks de diagnóstico. Escape o el control Pausa detienen Phaser. Perder foco, ocultar la página o una navegación conservada por BFCache requieren confirmación explícita mediante Continuar cuando el host vuelve a estar disponible. La prueba real de BFCache, bloqueo de pantalla y gamepad físico sigue pendiente.
 
 El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el marcador, salto cambia su altura y color sin físicas; pausa y Continuar prueban lifecycle. Métricas visibles de escala, DPR, coordenadas y ticks. Para probar en PC y móvil en la misma red, usar dev:lan; La URL objetivo de Pages es https://hectoralegrewbb.github.io/EDND/ (publicación y verificación pendientes de CI). El pipeline solo publica dist/ tras superar todas las pruebas y auditoría. Para activar el origen de publicación si fuera necesario: Settings > Pages > Source > GitHub Actions.
+
+Movement Sandbox: abrir `?mode=movement` en la demo web una vez integrado y publicado. A/D o flechas para caminar, espacio para salto simple, Escape para pausa, Continuar para reanudar. Rectángulos provisionales, gravedad y colisiones reales; no son arte ni balance definitivos. Parámetros en src/config/player.ts y escenario en src/config/movementSandbox.ts. La URL sin query conserva Integration Sandbox.
 
 ## Roadmap
 

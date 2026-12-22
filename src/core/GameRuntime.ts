@@ -1,3 +1,4 @@
+import type { InputSnapshot } from '../modules/input';
 import type { LifecycleSnapshot } from '../platform/lifecycle';
 import type {
   RuntimeDependencies,
@@ -70,6 +71,19 @@ export class GameRuntime {
 
   getFrame(): RuntimeFrame {
     return this.frame;
+  }
+
+  samplePhysicsInput(): InputSnapshot | null {
+    if (this.disposed || this.dependencies.lifecycle.getSnapshot().state !== 'running') {
+      return null;
+    }
+    const input = this.dependencies.input.sample();
+    this.presentation.onInput(input);
+    if (input.actions.pause.pressed) {
+      this.dependencies.lifecycle.pause();
+      return null;
+    }
+    return input;
   }
 
   update(deltaMs: number): RuntimeFrame {

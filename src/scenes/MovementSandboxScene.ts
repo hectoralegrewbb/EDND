@@ -1,0 +1,95 @@
+import Phaser from 'phaser';
+import { FixedStepClock } from '../core';
+import type { GameRuntime } from '../core';
+import { ArcadeBodyAdapter, PlayerController } from '../modules/player';
+import type { PlayerConfig, PlayerSnapshot } from '../modules/player';
+import { movementSandboxConfig } from '../config/movementSandbox';
+
+export class MovementSandboxScene extends Phaser.Scene {
+  private readonly clock = new FixedStepClock(
+    movementSandboxConfig.physicsHz,
+    movementSandboxConfig.maxSteps,
+  );
+  private player: PlayerController | undefined;
+  private adapter: ArcadeBodyAdapter | undefined;
+  private ticks = 0;
+
+  constructor(
+    private readonly runtime: GameRuntime,
+    private readonly config: PlayerConfig,
+    private readonly onReady: () => void,
+    private readonly onFrame: (snapshot: PlayerSnapshot, ticks: number) => void,
+  ) {
+    super({ key: 'MovementSandbox' });
+  }
+
+  create(): void {
+    const { logicalSize, solids, spawn } = movementSandboxConfig;
+    const { width, height } = logicalSize;
+    this.physics.world.setBounds(0, 0, width, height);
+    const grid = this.add.graphics();
+    grid.fillStyle(0x454c66, 0.35);
+    for (let x = 0; x < width; x += 16) grid.fillRect(x, 0, 1, height);
+    for (let y = 0; y < height; y += 16) grid.fillRect(0, y, width, 1);
+
+    const platforms = solids.map((solid) => {
+      const rect = this.add
+        .rectangle(solid.x, solid.y, solid.width, solid.height, 0x69758b)
+        .setOrigin(0);
+      this.physics.add.existing(rect, true);
+      return rect;
+    });
+    const shape = this.add.rectangle(
+      spawn.x,
+      spawn.y,
+      this.config.bodyWidth,
+      this.config.bodyHeight,
+      0xfff1d0,
+    );
+    this.physics.add.existing(shape);
+    const body = shape.body as Phaser.Physics.Arcade.Body;
+    const collider = this.physics.add.collider(shape, platforms);
+    const adapter = new ArcadeBodyAdapter(body, this.config, () => {
+      if (collider.active) collider.destroy();
+      shape.destroy();
+    });
+    this.adapter = adapter;
+    this.player = new PlayerController(adapter, this.config);
+    this.ticks = 0;
+    this.clock.reset();
+    this.events.once('shutdown', this.release, this);
+    this.events.once('destroy', this.release, this);
+    this.onFrame(this.player.getSnapshot(), this.ticks);
+    this.onReady();
+  }
+
+  resetClock(): void {
+    this.clock.reset();
+  }
+
+  private release(): void {
+    this.events.off('shutdown', this.release, this);
+    this.events.off('destroy', this.release, this);
+    this.clock.reset();
+    this.player?.dispose();
+    this.player = undefined;
+    this.adapter = undefined;
+  }
+
+  update(_time: number, delta: number): void {
+    const player = this.player;
+    const adapter = this.adapter;
+    if (!player || !adapter) return;
+    this.clock.advance(delta, () => {
+      const input = this.runtime.samplePhysicsInput();
+      if (!input) return false;
+      player.update(input);
+      adapter.prepareStep();
+      this.physics.world.singleStep();
+      const snapshot = player.syncContacts();
+      this.ticks += 1;
+      this.onFrame(snapshot, this.ticks);
+      return true;
+    });
+  }
+}

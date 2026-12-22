@@ -57,6 +57,10 @@ GameRuntime coordina las APIs públicas de input, viewport y lifecycle mediante 
 
 GitHub Pages sirve exclusivamente dist/ generado por Vite con base relativa. CI conserva las pruebas y auditoría; solo main (push o ejecución manual) empaqueta el artefacto validado y habilita deploy con needs: validate. Permisos pages: write e id-token: write limitados al job deploy, entorno github-pages y concurrencia serializada de publicación. Pull requests no despliegan. Verificación posterior: HTTP, HTML esperado y assets JS/CSS enlazados. Sin credenciales nuevas, backend ni cambios en módulos; prueba en navegador y hardware físico aparte.
 
+## Fase 2.1: Player Controller
+
+PlayerController consume InputSnapshot y PlayerBody (puerto sin Phaser); ArcadeBodyAdapter implementa el puerto, configura gravedad local, límites de velocidad y contactos. Centro del cuerpo en coordenadas lógicas; snapshot inmutable, salto solo en flanco grounded, sin coyote ni salto variable. MovementSandboxScene compone sólidos estáticos y cuerpo dinámico. GameRuntime añade samplePhysicsInput sin modificar sus contratos previos; solo el modo movement consume esta ruta. FixedStepClock limita a cuatro pasos por frame y descarta acumulación al cambiar lifecycle. Arcade customUpdate con singleStep a 60 Hz realiza preUpdate, contactos y postUpdate; no hay actualización física automática. La escena de integración sigue siendo default; modo movement usa tamaño diagnóstico configurable independiente y URL ?mode=movement. Sin persistencia ni dependencias nuevas. Pruebas de CI pendientes.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.
