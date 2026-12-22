@@ -164,6 +164,11 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/config/verticalSlice.ts: datos del recorrido integrado; no define un nivel de producción.
 - MovementSandboxScene compone APIs públicas y resuelve objetivo después de daño; main presenta resultado y reinicio.
 
+### Presentación A.1
+
+- src/modules/presentation/index.ts: API pública RootCaveView. RootCavePixels define arte nativo; RootCaveView compone snapshots sin alterar lógica.
+- MovementSandboxScene instancia la presentación opcional y mantiene sus cuerpos físicos. main selecciona level1; slice sigue técnico.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

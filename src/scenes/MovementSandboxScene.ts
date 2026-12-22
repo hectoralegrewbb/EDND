@@ -8,6 +8,7 @@ import type { MovementSandboxLayout } from '../config/movementSandbox';
 import { CameraController } from '../modules/camera';
 import type { CameraSnapshot } from '../modules/camera';
 import { HealthController, StompController } from '../modules/combat';
+import { RootCaveView } from '../modules/presentation';
 import { GoalController } from '../modules/progression';
 import type { RunSnapshot } from '../modules/progression';
 import { HazardController } from '../modules/hazards';
@@ -22,6 +23,7 @@ export class MovementSandboxScene extends Phaser.Scene {
   private combat: StompController | undefined;
   private health: HealthController | undefined;
   private goal: GoalController | undefined;
+  private caveView: RootCaveView | undefined;
   private readonly targets = new Map<string, Phaser.GameObjects.Rectangle>();
   private readonly patrols = new Map<string, PatrolController>();
   private readonly hazards = new Map<string, HazardController>();
@@ -42,6 +44,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     private readonly onEnemies?: (snapshots: readonly EnemySnapshot[]) => void,
     private readonly onHazards?: (snapshots: readonly HazardSnapshot[]) => void,
     private readonly onRun?: (snapshot: RunSnapshot) => void,
+    private readonly showRootCave = false,
   ) {
     super({ key: 'MovementSandbox' });
     this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
@@ -53,7 +56,16 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.cameraController = camera ? new CameraController(camera, spawn.y) : undefined;
     if (camera) this.cameras.main.setBounds(0, 0, width, height);
     this.physics.world.setBounds(0, 0, width, height);
-    const grid = this.add.graphics();
+    if (this.showRootCave) {
+      const layout = {
+        width,
+        height,
+        solids,
+        ...(this.layout.goal ? { goal: this.layout.goal } : {}),
+      };
+      this.caveView = new RootCaveView(this, layout, this.config);
+    }
+    const grid = this.add.graphics().setVisible(!this.showRootCave);
     grid.fillStyle(0x454c66, 0.35);
     for (let x = 0; x < width; x += 16) grid.fillRect(x, 0, 1, height);
     for (let y = 0; y < height; y += 16) grid.fillRect(0, y, width, 1);
@@ -63,6 +75,7 @@ export class MovementSandboxScene extends Phaser.Scene {
         .rectangle(solid.x, solid.y, solid.width, solid.height, 0x69758b)
         .setOrigin(0);
       this.physics.add.existing(rect, true);
+      rect.setVisible(!this.showRootCave);
       return rect;
     });
     if (this.layout.stompTargets) {
@@ -71,6 +84,7 @@ export class MovementSandboxScene extends Phaser.Scene {
         const shape = this.add
           .rectangle(target.x, target.y, target.width, target.height, 0xb66b57)
           .setOrigin(0);
+        shape.setVisible(!this.showRootCave);
         this.targets.set(target.id, shape);
       }
       this.onCombat?.(this.combat.getSnapshot());
@@ -112,7 +126,10 @@ export class MovementSandboxScene extends Phaser.Scene {
         throw new RangeError('Goal requires health and valid world bounds');
       }
       this.goal = new GoalController(goal);
-      this.add.rectangle(goal.x, goal.y, goal.width, goal.height, 0x579b80, 0.65).setOrigin(0);
+      this.add
+        .rectangle(goal.x, goal.y, goal.width, goal.height, 0x579b80, 0.65)
+        .setOrigin(0)
+        .setVisible(!this.showRootCave);
       this.onRun?.(this.goal.getSnapshot());
     }
     const shape = this.add.rectangle(
@@ -123,6 +140,7 @@ export class MovementSandboxScene extends Phaser.Scene {
       0xfff1d0,
     );
     this.physics.add.existing(shape);
+    shape.setVisible(!this.showRootCave);
     const body = shape.body as Phaser.Physics.Arcade.Body;
     const collider = this.physics.add.collider(shape, platforms);
     const adapter = new ArcadeBodyAdapter(body, this.config, () => {
@@ -138,6 +156,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     const initial = this.player.getSnapshot();
     this.presentCamera(initial.y);
     this.onFrame(initial, this.ticks);
+    this.presentCave(initial);
     this.onReady();
   }
 
@@ -185,6 +204,7 @@ export class MovementSandboxScene extends Phaser.Scene {
       const shape = this.add
         .rectangle(config.x, config.y, config.width, config.height, 0xd99a42)
         .setOrigin(0);
+      shape.setVisible(!this.showRootCave);
       this.hazardShapes.set(config.id, shape);
     }
     this.presentHazards();
@@ -233,6 +253,16 @@ export class MovementSandboxScene extends Phaser.Scene {
     );
   }
 
+  private presentCave(player: PlayerSnapshot): void {
+    this.caveView?.render(
+      player,
+      [...this.patrols.values()].map((patrol) => patrol.getSnapshot()),
+      [...this.hazards.values()].map((hazard) => hazard.getSnapshot()),
+      this.health?.getSnapshot(),
+      this.ticks,
+    );
+  }
+
   private presentCamera(targetY: number): void {
     const snapshot = this.cameraController?.update(targetY);
     if (!snapshot) return;
@@ -248,6 +278,8 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.events.off('shutdown', this.release, this);
     this.events.off('destroy', this.release, this);
     this.clock.reset();
+    this.caveView?.dispose();
+    this.caveView = undefined;
     this.player?.dispose();
     this.player = undefined;
     this.adapter = undefined;
@@ -281,6 +313,7 @@ export class MovementSandboxScene extends Phaser.Scene {
       this.onFrame(snapshot, this.ticks);
       this.resolveHealth(snapshot, stepMs);
       this.resolveGoal(snapshot);
+      this.presentCave(snapshot);
       return !this.isTerminal();
     });
   }
