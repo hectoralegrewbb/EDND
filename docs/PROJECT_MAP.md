@@ -1,6 +1,6 @@
 # Mapa de módulos v0.1
 
-Estado: arquitectura objetivo. Input 1.2 integrado; fase 1.3 agrega lifecycle y su composición. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
+Estado: arquitectura objetivo. Lifecycle 1.3 integrado; fase 1.4 agrega runtime de composición y escena diagnóstica. No hay módulos de gameplay implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
 
 ## Estructura objetivo
 
@@ -96,6 +96,13 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - LifecycleTypes.ts: contratos de host, snapshots y motivos.
 - BrowserLifecycleAdapter.ts: traducción de eventos del navegador y limpieza de listeners.
 - src/main.ts: coordina lifecycle, input y Phaser por APIs públicas; diagnóstico DOM y contador de ticks. Viewport conserva su API e implementación.
+
+### Integration Sandbox (fase 1.4)
+
+- src/core/index.ts: API pública; GameRuntime coordina snapshots, pausa, suscripciones y actualización diagnóstica; RuntimeTypes define contratos.
+- src/config/sandbox.ts: parámetros exclusivos del marcador.
+- src/scenes/IntegrationSandboxScene.ts: presentación Phaser y callbacks de arranque/update, sin físicas.
+- src/main.ts: composición, DOM y ownership del motor/módulos; GameRuntime libera suscripciones, bootstrap dispone dependencias. Los tres módulos existentes no cambian.
 
 ## Dependencias
 

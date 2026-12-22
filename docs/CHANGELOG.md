@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Cross-platform Core / Integration Sandbox 1.4
+
+- Lifecycle 1.3: CI 51081798896 aprobado (36 unit, 40 E2E, cero vulnerabilidades npm); PR #4 integrado en main (1d14a2217feb34b82df2f74de9a16a0700fc6c09).
+- Nuevo GameRuntime, escena IntegrationSandbox y configuración de marcador diagnóstico. Composición por APIs públicas, métricas DOM, cuadrícula, movimiento y salto visual sin físicas. Layout responsive; no se cambian módulos existentes ni dependencias.
+- Unit, integración y E2E nuevos; CI pendiente. Android físico, gamepad real y BFCache real pendientes. Demo pública solicitada; hosting/deploy separado de esta fase, aún no configurado.
+
+
 ## 2026-12-22 — Cross-platform Core / Platform Lifecycle 1.3
 
 - Input 1.2: CI 51079773617 aprobado (29 unit, 25 E2E, cero vulnerabilidades npm); PR #3 integrado en main (8daf76a417b5693beb24a73fed77fa032cb17e95).
