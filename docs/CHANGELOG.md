@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-22 — Cross-platform Core / corrección de resize 1.1
+
+- CI 51077976425: formato, tipos, lint, unit y build aprobados; E2E: 10 aprobados y 5 fallidos, todos en resize del contenedor con safe areas simuladas. La traza muestra superficie de 80×80 CSS px y canvas de 480×480 CSS px, con resolución interna intacta.
+- Corrección acotada al bootstrap: Scale Manager relee los límites del padre con getParentBounds() antes de refresh(). Se conserva la API de viewport y la prueba E2E original; sin cambios de dependencias ni gameplay.
+- Pendiente: nueva ejecución CI y validación en Android físico.
+
+
+## 2026-12-22 — Cross-platform Core / Viewport 1.1
+
+- Foundation 0.2: CI de push 51075457749 y PR 51075543418 aprobados; PR #1 integrado en main mediante merge 19755654e16156c31a953ae059e53490ef17ccb2.
+- Agregado módulo viewport autocontenido, cálculo de escala pura, fuente inyectable, mediciones de orientación/DPR/safe areas, suscripciones y limpieza idempotente. Resolución lógica configurable en src/config/viewport.ts (160×160 de diagnóstico; 240×240 sigue pendiente).
+- Integración acotada con bootstrap y CSS; Phaser FIT en superficie centrada y scale.refresh() al cambiar dimensiones. Sin gameplay, almacenamiento, fetch, auth ni despliegue; dependencias y lockfile sin cambios.
+- Pruebas unitarias de matemática, configuración y ciclo de vida; E2E desde 320 px hasta 4K, rotación, cambio de contenedor y safe areas simuladas. Pendiente ejecución CI de esta fase y prueba Android física.
+
+
 ## 2026-12-22 — Foundation / cierre de lockfile v0.2
 
 - Incorporado package-lock.json v3, generado por npm en la ejecución CI 51072798979, artefacto 17552163026. SHA-256: 4f409d3fe2992b449790e424c708296a406e525029808ed58ae45d60b8155af4. Blob Git: 854d46727129afa5827339771394d3f8bf64e631. Coincide byte a byte con el artefacto original.
