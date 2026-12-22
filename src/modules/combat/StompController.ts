@@ -36,7 +36,9 @@ export class StompController {
     this.targets = Object.freeze(
       targets.map((target) => {
         validateRect(target);
-        if (!target.id.trim() || ids.has(target.id)) throw new RangeError('Invalid stomp target id');
+        if (!target.id.trim() || ids.has(target.id)) {
+          throw new RangeError('Invalid stomp target id');
+        }
         ids.add(target.id);
         return Object.freeze({ ...target });
       }),

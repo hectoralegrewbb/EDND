@@ -282,7 +282,9 @@ async function bootstrap(): Promise<void> {
       statusElement.dataset.state = 'ready';
       if (combat) statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
       else if (descent) statusElement.textContent = 'Descent Sandbox · cámara vertical';
-      else if (movement) statusElement.textContent = 'Movement Sandbox 2.3.2 · resistencia de agarre';
+      else if (movement) {
+        statusElement.textContent = 'Movement Sandbox 2.3.2 · resistencia de agarre';
+      }
       else statusElement.textContent = 'Motor gráfico listo · prueba técnica';
       window.clearTimeout(timeout);
       runtime.start();
