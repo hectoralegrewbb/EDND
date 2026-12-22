@@ -170,12 +170,10 @@ describe('variable jump and coyote time', () => {
 
   it('rejects an excessive cut speed and negative coyote duration', () => {
     const { body, player } = fixture();
-    expect(
-      () => new PlayerController(body, { ...playerConfig, jumpCutSpeed: 300 }),
-    ).toThrow(RangeError);
-    expect(
-      () => new PlayerController(body, { ...playerConfig, coyoteTimeMs: -1 }),
-    ).toThrow(RangeError);
+    const invalidCut = { ...playerConfig, jumpCutSpeed: 300 };
+    const invalidCoyote = { ...playerConfig, coyoteTimeMs: -1 };
+    expect(() => new PlayerController(body, invalidCut)).toThrow(RangeError);
+    expect(() => new PlayerController(body, invalidCoyote)).toThrow(RangeError);
     player.dispose();
   });
 });
