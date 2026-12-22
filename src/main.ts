@@ -1,4 +1,6 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
+import { combatSandboxConfig } from './config/combatSandbox';
+import type { CombatSnapshot } from './modules/combat';
 import { descentSandboxConfig } from './config/descentSandbox';
 import type { CameraSnapshot } from './modules/camera';
 import { movementSandboxConfig } from './config/movementSandbox';
@@ -123,6 +125,16 @@ function renderCamera(snapshot: CameraSnapshot): void {
   }
 }
 
+function renderCombat(snapshot: CombatSnapshot): void {
+  markerElement.dataset.stompCount = String(snapshot.stompCount);
+  markerElement.dataset.activeTargets = String(snapshot.activeIds.length);
+  const label = document.querySelector<HTMLElement>('#combat-state');
+  if (label) {
+    label.hidden = false;
+    label.textContent = `Stomp: ${snapshot.stompCount} · Objetivos: ${snapshot.activeIds.length}`;
+  }
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -184,8 +196,13 @@ async function bootstrap(): Promise<void> {
 
     const mode = new URLSearchParams(window.location.search).get('mode');
     const descent = mode === 'descent';
-    const movement = mode === 'movement' || descent;
-    const layout = descent ? descentSandboxConfig : movementSandboxConfig;
+    const combat = mode === 'combat';
+    const movement = mode === 'movement' || descent || combat;
+    const layout = combat
+      ? combatSandboxConfig
+      : descent
+        ? descentSandboxConfig
+        : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
     const displayConfig = movement
@@ -263,11 +280,15 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      statusElement.textContent = descent
-        ? 'Descent Sandbox · cámara vertical'
-        : movement
-          ? 'Movement Sandbox 2.3.2 · resistencia de agarre'
-          : 'Motor gráfico listo · prueba técnica';
+      if (combat) {
+        statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
+      } else if (descent) {
+        statusElement.textContent = 'Descent Sandbox · cámara vertical';
+      } else if (movement) {
+        statusElement.textContent = 'Movement Sandbox 2.3.2 · resistencia de agarre';
+      } else {
+        statusElement.textContent = 'Motor gráfico listo · prueba técnica';
+      }
       window.clearTimeout(timeout);
       runtime.start();
     };
@@ -281,6 +302,7 @@ async function bootstrap(): Promise<void> {
         renderPlayer,
         layout,
         descent ? renderCamera : undefined,
+        combat ? renderCombat : undefined,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;

@@ -56,6 +56,8 @@ Fase 2.3: mantener dirección contra una pared mientras se cae limita el descens
 
 Fase 2.4: modo `?mode=descent` con pozo diagnóstico de 160 × 960 px, cámara vertical acotada y zona muerta. Movimiento conserva el sandbox de 160 × 160. Sin arte ni cambios de físicas; parámetros en src/config/descentSandbox.ts. Disponible tras CI y publicación.
 
+Modo `?mode=combat`: sandbox técnico de stomp, dos objetivos estáticos y contador de derrotas. Contactos laterales y desde abajo no atacan; todavía sin daño al jugador ni rebote.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Combat Sandbox / Stomp System 3.1
+
+- Detector de cruce descendente y solape horizontal interpolado, objetivos únicos y snapshots inmutables; módulo combat independiente.
+- Modo combat con dos blancos geométricos estáticos. Ataque desde arriba elimina objetivo; lado y ascenso no. Sin rebote, daño al jugador, IA ni arte.
+- Pruebas de contactos, idempotencia, validación, caída real, contacto lateral y pausa. CI pendiente; fase basada en rama de resistencia de agarre pendiente de integración.
+
+
 ## 2026-12-22 — Wall Mechanics 2.3.2 / Grip
 
 - Vertical Camera 2.4 integrado (a7c73ba), CI combinado 51128633494 aprobado; publicación separada.
