@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { calculateScale, getOrientation, ViewportManager } from '../../src/modules/viewport';
-import type {
-  ViewportConfig,
-  ViewportEnvironment,
-  ViewportSource,
+import {
+  calculateScale,
+  getOrientation,
+  ViewportManager,
+  type ViewportConfig,
+  type ViewportEnvironment,
+  type ViewportSource,
 } from '../../src/modules/viewport';
 
 const config: ViewportConfig = {
@@ -47,7 +49,7 @@ describe('viewport scaling', () => {
     });
   });
 
-  it.each([0, -1, NaN, Infinity])('treats invalid available width %s as unavailable', (width) => {
+  it.each([0, -1, NaN, Infinity])('rejects unusable container width %s', (width) => {
     expect(calculateScale({ width, height: 300 }, config)).toEqual({
       factor: 0,
       mode: 'unavailable',
@@ -56,9 +58,8 @@ describe('viewport scaling', () => {
   });
 
   it.each([0, -1, 1.5, NaN, Infinity])('rejects invalid logical width %s', (width) => {
-    expect(() =>
-      calculateScale({ width: 320, height: 568 }, { ...config, logicalSize: { width, height: 160 } }),
-    ).toThrow(RangeError);
+    const invalidConfig = { ...config, logicalSize: { width, height: 160 } };
+    expect(() => calculateScale({ width: 320, height: 568 }, invalidConfig)).toThrow(RangeError);
   });
 
   it('reports portrait, landscape and square orientation', () => {

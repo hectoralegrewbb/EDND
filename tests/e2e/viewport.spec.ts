@@ -41,15 +41,15 @@ test('keeps the same logical canvas across orientation and viewport sizes', asyn
           const factor = fit >= 1 ? Math.floor(fit) : fit;
           const bounds = element.getBoundingClientRect();
           const hostBounds = host.getBoundingClientRect();
+          const centerX = bounds.left + bounds.width / 2;
+          const centerY = bounds.top + bounds.height / 2;
           return (
             element.width === logicalSize.width &&
             element.height === logicalSize.height &&
             Math.abs(bounds.width - logicalSize.width * factor) <= 1 &&
             Math.abs(bounds.height - logicalSize.height * factor) <= 1 &&
-            Math.abs(bounds.left + bounds.width / 2 - (hostBounds.left + hostBounds.width / 2)) <=
-              1 &&
-            Math.abs(bounds.top + bounds.height / 2 - (hostBounds.top + hostBounds.height / 2)) <=
-              1 &&
+            Math.abs(centerX - (hostBounds.left + hostBounds.width / 2)) <= 1 &&
+            Math.abs(centerY - (hostBounds.top + hostBounds.height / 2)) <= 1 &&
             bounds.left >= hostBounds.left - 1 &&
             bounds.top >= hostBounds.top - 1 &&
             bounds.right <= hostBounds.right + 1 &&
@@ -63,13 +63,12 @@ test('keeps the same logical canvas across orientation and viewport sizes', asyn
     await expect(canvas).toHaveCount(1);
   }
 
-  await expect(surface).toHaveAttribute('data-dpr', String(await page.evaluate(() => devicePixelRatio)));
+  const dpr = await page.evaluate(() => devicePixelRatio);
+  await expect(surface).toHaveAttribute('data-dpr', String(dpr));
   expect(errors).toEqual([]);
 });
 
-test('responds to container changes and simulated safe areas without window resize', async ({
-  page,
-}) => {
+test('handles container resize and simulated safe areas', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', {
     timeout: 20_000,
