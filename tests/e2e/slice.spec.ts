@@ -37,3 +37,27 @@ test('completes the integrated descent and restarts', async ({ page }) => {
   await expect(marker).toHaveAttribute('data-run-status', 'running');
   await expect(marker).toHaveAttribute('data-hearts', '3');
 });
+
+test('fails the integrated descent on spikes and restores the session', async ({ page }) => {
+  await page.goto('/?mode=slice');
+  const marker = page.locator('#marker-state');
+  const panel = page.locator('#lifecycle-panel');
+  const readX = async () => Number(await marker.getAttribute('data-x'));
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await expect(marker).toHaveAttribute('data-hearts', '3');
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(readX).toBeLessThanOrEqual(12);
+  await page.keyboard.up('ArrowLeft');
+  await expect(marker).toHaveAttribute('data-dead', 'true');
+  await expect(marker).toHaveAttribute('data-run-status', 'failed');
+  await expect(panel).toHaveAttribute('data-state', 'paused');
+  await expect(page.locator('#resume-game')).toBeHidden();
+  const ticks = await page.locator('#simulation-ticks').textContent();
+  await page.waitForTimeout(150);
+  await expect(page.locator('#simulation-ticks')).toHaveText(ticks ?? '');
+  await page.locator('#retry').click();
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await expect(marker).toHaveAttribute('data-run-status', 'running');
+  await expect(marker).toHaveAttribute('data-hearts', '3');
+  await expect(marker).toHaveAttribute('data-stomp-count', '1');
+});

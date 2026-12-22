@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Validación y handoff visual 4.2
+
+- Agrega comprobaciones de geometría del recorrido y prueba E2E de derrota/reinicio. CI pendiente.
+- BALANCE registra parámetros actuales, estimaciones teóricas y protocolo de playtest; DESIGN_SYSTEM incorpora propuesta de sprites, tiles, pivotes, hitboxes y entrega de recursos.
+- README actualizado para evitar instrucciones obsoletas de wall jump. Sin cambios de código de producción, físicas, dependencias, assets ni publicación previa a validación.
+
+
 ## 2026-12-22 — Vertical Slice técnico 4.1
 
 - Salud y patrullas integrados conjuntamente mediante #14 (918c9bd), CI 51145909820: 100 unit/integración, 115 E2E, cero vulnerabilidades.
