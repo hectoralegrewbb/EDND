@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Foundation / cierre de lockfile v0.2
+
+- Incorporado package-lock.json v3, generado por npm en la ejecución CI 51072798979, artefacto 17552163026. SHA-256: 4f409d3fe2992b449790e424c708296a406e525029808ed58ae45d60b8155af4. Blob Git: 854d46727129afa5827339771394d3f8bf64e631. Coincide byte a byte con el artefacto original.
+- CI anterior completó runtime, npm ci, typecheck, lint, formato, Vitest, build, Playwright Chromium/Firefox (incluidas emulaciones móviles) y npm audit al umbral high. Ver [ejecución](https://github.com/hectoralegrewbb/EDND/actions/runs/51072798979).
+- Eliminada la ruta temporal de generación del lockfile; CI exige npm ci con archivo versionado y usa caché npm. Permisos de solo lectura, sin despliegue.
+- Pendiente: revalidación de este commit, revisión/merge y prueba en Android físico. No se implementa gameplay ni se confirman nuevas decisiones de diseño.
+
+
 ## 2026-12-22 — Foundation / Toolchain v0.2
 
 - Configuración de Phaser 4.3.0, TypeScript 5.9.3, Vite 8.4.5, Node 24.24.0, npm 11.21.3; herramientas de calidad y testing con versiones directas exactas.

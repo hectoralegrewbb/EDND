@@ -70,7 +70,7 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/main.ts: entrada privada (sin exports), consume Phaser, DOM y estilos; render de diagnóstico y estado de carga/error. No implementa mecánicas.
 - src/styles/global.css: layout de prueba, safe areas y canvas pixelado.
 - tests/unit/toolchain.test.ts: contratos de build y HTML; tests/e2e/bootstrap.spec.ts: inicio del motor y adaptación de viewport.
-- Configuración de raíz y CI: infraestructura, no API de gameplay. package-lock.json pendiente de generación real.
+- Configuración de raíz y CI: infraestructura, no API de gameplay. package-lock.json generado por npm en CI y versionado, con verificación de integridad.
 
 ## Dependencias
 
