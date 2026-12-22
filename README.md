@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 1.3 (Platform Lifecycle), implementación en validación. Input 1.2 integrado en main. Aún no existe una build jugable.
+**Estado:** fase 1.4 (Integration Sandbox), implementación en validación. Platform Lifecycle 1.3 integrado en main. Demo técnica, no gameplay de producción.
 
 ## Stack y plataformas
 
@@ -45,6 +45,8 @@ Antes de modificar un módulo: identificar sus APIs y dependencias, presentar pl
 El panel de diagnóstico muestra dirección y acciones mantenidas. Teclado: A/D o flechas, espacio, Escape y Enter. Touch: botones de prueba. Gamepad estándar: D-pad/stick, botón inferior para salto, Start para pausa, botón derecho para confirmación diagnóstica. Los mapeos están en src/config/input.ts; no son controles de producción aprobados. Conectar un gamepad y activarlo con un botón puede ser necesario para que el navegador lo exponga.
 
 El panel de ciclo de vida muestra los ticks de diagnóstico. Escape o el control Pausa detienen Phaser. Perder foco, ocultar la página o una navegación conservada por BFCache requieren confirmación explícita mediante Continuar cuando el host vuelve a estar disponible. La prueba real de BFCache, bloqueo de pantalla y gamepad físico sigue pendiente.
+
+El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el marcador, salto cambia su altura y color sin físicas; pausa y Continuar prueban lifecycle. Métricas visibles de escala, DPR, coordenadas y ticks. Para probar en PC y móvil en la misma red, usar dev:lan; todavía no hay URL pública de la demo. Publicación web separada, pendiente de configuración y validación.
 
 ## Roadmap
 

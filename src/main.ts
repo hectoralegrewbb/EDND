@@ -1,4 +1,7 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
+import { sandboxConfig } from './config/sandbox';
+import { GameRuntime } from './core';
+import type { RuntimeFrame } from './core';
 import { viewportConfig } from './config/viewport';
 import { createBrowserViewportSource, ViewportManager } from './modules/viewport';
 import type { ViewportMetrics } from './modules/viewport';
@@ -20,6 +23,8 @@ const lifecyclePanel = document.querySelector<HTMLElement>('#lifecycle-panel');
 const lifecycleState = document.querySelector<HTMLParagraphElement>('#lifecycle-state');
 const resume = document.querySelector<HTMLButtonElement>('#resume-game');
 const tickCounter = document.querySelector<HTMLElement>('#simulation-ticks');
+const markerState = document.querySelector<HTMLElement>('#marker-state');
+const viewportState = document.querySelector<HTMLElement>('#viewport-state');
 
 if (
   !status ||
@@ -31,7 +36,9 @@ if (
   !lifecyclePanel ||
   !lifecycleState ||
   !resume ||
-  !tickCounter
+  !tickCounter ||
+  !markerState ||
+  !viewportState
 ) {
   throw new Error('Bootstrap markup is incomplete');
 }
@@ -46,6 +53,8 @@ const lifecycleRoot = lifecyclePanel;
 const lifecycleStatus = lifecycleState;
 const resumeButton = resume;
 const ticksElement = tickCounter;
+const markerElement = markerState;
+const viewportElement = viewportState;
 const inputButtons = [...inputControls.querySelectorAll<HTMLButtonElement>('button')];
 
 function renderInput(snapshot: InputSnapshot): void {
@@ -60,6 +69,15 @@ function renderInput(snapshot: InputSnapshot): void {
   if (inputStatus.textContent !== text) inputStatus.textContent = text;
 }
 
+function renderFrame(frame: RuntimeFrame): void {
+  ticksElement.textContent = String(frame.ticks);
+  markerElement.dataset.x = String(frame.x);
+  markerElement.dataset.y = String(frame.y);
+  markerElement.dataset.jump = String(frame.jumpActive);
+  const text = `Marcador: ${frame.x.toFixed(1)}, ${frame.y.toFixed(1)}`;
+  if (markerElement.textContent !== text) markerElement.textContent = text;
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -72,6 +90,9 @@ function applyViewport(metrics: ViewportMetrics): void {
   gameSurface.dataset.orientation = metrics.orientation;
   gameSurface.dataset.dpr = String(metrics.devicePixelRatio);
   gameSurface.dataset.scaleMode = metrics.mode;
+  const { width, height } = metrics.logicalSize;
+  viewportElement.textContent = `${width}×${height} · ${metrics.factor.toFixed(2)}x · DPR ${metrics.devicePixelRatio}`;
+  viewportElement.dataset.orientation = metrics.orientation;
 }
 
 const handleRetry = () => window.location.reload();
@@ -84,12 +105,14 @@ async function bootstrap(): Promise<void> {
   let destroyGame: (() => void) | undefined;
   let disposeInput: (() => void) | undefined;
   let disposeLifecycle: (() => void) | undefined;
+  let disposeRuntime: (() => void) | undefined;
 
   function cleanup(): void {
     if (disposed) return;
     disposed = true;
     window.clearTimeout(timeout);
     window.removeEventListener('pagehide', onPageHide);
+    disposeRuntime?.();
     disposeLifecycle?.();
     disposeInput?.();
     disposeViewport?.();
@@ -111,6 +134,7 @@ async function bootstrap(): Promise<void> {
 
   try {
     const { default: Phaser } = await import('phaser');
+    const { IntegrationSandboxScene } = await import('./scenes/IntegrationSandboxScene');
     if (disposed) return;
 
     const viewport = new ViewportManager(viewportConfig, createBrowserViewportSource(gameParent));
@@ -131,13 +155,6 @@ async function bootstrap(): Promise<void> {
 
     const lifecycle = new LifecycleManager(createBrowserLifecycleSource(window, document));
     disposeLifecycle = () => lifecycle.dispose();
-    let ticks = 0;
-
-    function resetInput(): void {
-      input.reset();
-      renderInput(input.getSnapshot());
-    }
-
     function renderLifecycle(snapshot: LifecycleSnapshot): void {
       lifecycleRoot.dataset.state = snapshot.state;
       const running = snapshot.state === 'running';
@@ -155,7 +172,6 @@ async function bootstrap(): Promise<void> {
     }
 
     function applyLifecycle(snapshot: LifecycleSnapshot): void {
-      resetInput();
       if (snapshot.state === 'running') {
         if (game.isPaused) {
           game.loop.resetDelta();
@@ -168,8 +184,39 @@ async function bootstrap(): Promise<void> {
     }
 
     const handleResume = () => {
-      lifecycle.resume();
+      runtime.resume();
     };
+
+    const runtime = new GameRuntime(
+      { input, viewport, lifecycle },
+      {
+        onInput: renderInput,
+        onLifecycle: applyLifecycle,
+        onViewport(metrics) {
+          applyViewport(metrics);
+          if (metrics.factor > 0 && statusElement.dataset.state === 'ready') {
+            game.scale.getParentBounds();
+            game.scale.refresh();
+          }
+        },
+      },
+      sandboxConfig,
+    );
+    disposeRuntime = () => runtime.dispose();
+
+    const scene = new IntegrationSandboxScene(
+      runtime,
+      initialMetrics.logicalSize,
+      sandboxConfig,
+      () => {
+        if (disposed) return;
+        statusElement.dataset.state = 'ready';
+        statusElement.textContent = 'Motor gráfico listo · prueba técnica';
+        window.clearTimeout(timeout);
+        runtime.start();
+      },
+      renderFrame,
+    );
 
     const game = new Phaser.Game({
       type: Phaser.AUTO,
@@ -182,48 +229,16 @@ async function bootstrap(): Promise<void> {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: {
-        create() {
-          if (disposed) return;
-          statusElement.dataset.state = 'ready';
-          statusElement.textContent = 'Motor gráfico listo · prueba técnica';
-          window.clearTimeout(timeout);
-          lifecycle.start();
-          applyLifecycle(lifecycle.getSnapshot());
-        },
-        update() {
-          if (disposed) return;
-          ticks += 1;
-          ticksElement.textContent = String(ticks);
-          if (lifecycle.getSnapshot().state !== 'running') return;
-          const snapshot = input.sample();
-          renderInput(snapshot);
-          if (snapshot.actions.pause.pressed) lifecycle.pause();
-        },
-      },
+      scene,
     });
     destroyGame = () => game.destroy(true);
-    const unsubscribeLifecycle = lifecycle.subscribe(applyLifecycle);
     resumeButton.addEventListener('click', handleResume);
     disposeLifecycle = () => {
       resumeButton.removeEventListener('click', handleResume);
-      unsubscribeLifecycle();
       lifecycle.dispose();
       renderLifecycle(lifecycle.getSnapshot());
     };
     renderLifecycle(lifecycle.getSnapshot());
-
-    const unsubscribe = viewport.subscribe((metrics) => {
-      applyViewport(metrics);
-      if (metrics.factor > 0 && statusElement.dataset.state === 'ready') {
-        game.scale.getParentBounds();
-        game.scale.refresh();
-      }
-    });
-    disposeViewport = () => {
-      unsubscribe();
-      viewport.dispose();
-    };
 
     if (statusElement.dataset.state !== 'ready') {
       timeout = window.setTimeout(() => {

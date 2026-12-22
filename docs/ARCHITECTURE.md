@@ -49,6 +49,10 @@ src/platform/lifecycle contiene una máquina de estados pura con fuente de host 
 
 Bootstrap bloquea muestreo, limpia input y pausa el motor mediante game.pause(). Al confirmar Continuar desde DOM, limpia input nuevamente, reinicia delta y ejecuta game.resume(). Los ticks de diagnóstico se incrementan en update real de escena, no en un temporizador externo. El panel usa botones DOM accesibles incluso con el motor pausado. Pause de input se consume en el tick de diagnóstico. BFCache conserva instancia si pagehide.persisted; pagehide no persistido y HMR destruyen recursos. No se añade audio, persistencia, gameplay ni empaquetado. Validación física y BFCache real pendientes.
 
+## Fase 1.4: Integration Sandbox
+
+GameRuntime coordina las APIs públicas de input, viewport y lifecycle mediante contratos de composición. Recibe dependencias inyectadas y no importa Phaser ni DOM. Consume input una vez por update si lifecycle está running, aplica pausa antes de mover el marcador, reinicia input en transiciones y delega presentación a callbacks. El contador mide llamadas reales a update; el marcador es diagnóstico, no simulación física. Resize y DPR no alteran coordenadas. IntegrationSandboxScene dibuja cuadrícula y marcador; main conserva creación y destrucción del motor y módulos, mientras GameRuntime libera suscripciones. No se modifica resolución lógica ni APIs existentes. No hay persistencia, gameplay ni deploy. Vitest incluye pruebas de integración.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.

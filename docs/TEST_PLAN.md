@@ -47,6 +47,10 @@ Unit: pulsación y liberación entre ticks, estados por fuente, direcciones opue
 
 Unit: estados, bloqueos independientes, confirmación explícita, pausa manual persistente, arranque oculto, eventos duplicados, snapshots y dispose. E2E: contador de ticks congelado durante pausa real de Phaser, reset de input, retorno de foco sin reanudación automática, rotación y conservación del canvas, pagehide/pageshow persistidos simulados. Regresión de input actualizada para exigir Continuar tras recuperar foco. Manual: alternar pestañas, minimizar, bloquear Android, volver, probar navegación atrás/adelante con BFCache real y gamepad mantenido. No confundir eventos simulados con prueba del navegador/host real.
 
+## Integration Sandbox 1.4
+
+Unit: muestreo único, bloqueo de input y limpieza de suscripciones. Integración: módulos reales con fuentes inyectables, gamepad simulado, resize/DPR, suspensión y delta acotado. E2E: marcador responde a teclado y dos punteros; resize, pausa y reanudación conservan coordenadas. Ejecutar regresión completa de 76 casos previos. Manual: PC, Android real, gamepad real, BFCache real. No hay todavía físicas a validar.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.
