@@ -242,7 +242,7 @@ async function bootstrap(): Promise<void> {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
       statusElement.textContent = movement
-        ? 'Movement Sandbox · físicas de prueba'
+        ? 'Movement Sandbox 2.3.1 · físicas de prueba'
         : 'Motor gráfico listo · prueba técnica';
       window.clearTimeout(timeout);
       runtime.start();

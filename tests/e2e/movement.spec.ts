@@ -135,3 +135,48 @@ test('slides down the right wall and jumps away even while holding toward it', a
   await page.keyboard.up('ArrowRight');
   await expect(marker).toHaveAttribute('data-grounded', 'true');
 });
+
+test('wall jump accepts a new touch after direction release', async ({ page }) => {
+  await page.goto('/?mode=movement');
+  const marker = page.locator('#marker-state');
+  const right = page.locator('[data-input-action="moveRight"]');
+  const jump = page.locator('[data-input-action="jump"]');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await right.dispatchEvent('pointerdown', { pointerId: 41, pointerType: 'touch', button: 0 });
+  await expect(marker).toHaveAttribute('data-right', 'true');
+  await jump.dispatchEvent('pointerdown', { pointerId: 42, pointerType: 'touch', button: 0 });
+  await expect(marker).toHaveAttribute('data-state', 'jumping');
+  await expect(marker).toHaveAttribute('data-wall-sliding', 'true');
+  await jump.dispatchEvent('pointerup', { pointerId: 42, pointerType: 'touch' });
+
+  await marker.evaluate((element) => {
+    const direction = document.querySelector('[data-input-action="moveRight"]');
+    const jumpButton = document.querySelector('[data-input-action="jump"]');
+    if (!direction || !jumpButton) throw new Error('Missing input controls');
+    const observer = new MutationObserver(() => {
+      if (element.getAttribute('data-right') === 'true') return;
+      observer.disconnect();
+      jumpButton.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          pointerId: 43,
+          pointerType: 'touch',
+          button: 0,
+        }),
+      );
+    });
+    observer.observe(element, { attributes: true, attributeFilter: ['data-right'] });
+    direction.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        pointerId: 41,
+        pointerType: 'touch',
+      }),
+    );
+  });
+
+  await expect(marker).toHaveAttribute('data-wall-jumping', 'true');
+  await expect(marker).toHaveAttribute('data-vx', '-140');
+  await jump.dispatchEvent('pointerup', { pointerId: 43, pointerType: 'touch' });
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+});
