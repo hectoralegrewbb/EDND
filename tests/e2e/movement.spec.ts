@@ -6,6 +6,7 @@ test('falls onto the floor, jumps once and stops at the right obstacle', async (
   await expect(marker).toHaveAttribute('data-grounded', 'true');
   const read = async (key: string) => Number(await marker.getAttribute(`data-${key}`));
   expect(await read('y')).toBeCloseTo(135, 1);
+  expect(await read('max-fall-vy')).toBeCloseTo(320, 3);
   await page.keyboard.down('Space');
   await expect(marker).toHaveAttribute('data-state', 'jumping');
   await expect.poll(() => read('y')).toBeLessThan(115);
@@ -43,4 +44,33 @@ test('blocks on a low ceiling and keeps position during paused rotation', async 
   await expect(panel).toHaveAttribute('data-state', 'running');
   await expect(marker).toHaveAttribute('data-grounded', 'true');
   await expect(page.locator('#game canvas')).toHaveCount(1);
+});
+
+test('multitouch direction and jump survive a safe pause without stale input', async ({ page }) => {
+  await page.goto('/?mode=movement');
+  const marker = page.locator('#marker-state');
+  const panel = page.locator('#lifecycle-panel');
+  const left = page.locator('[data-input-action="moveLeft"]');
+  const jump = page.locator('[data-input-action="jump"]');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await left.dispatchEvent('pointerdown', { pointerId: 31, pointerType: 'touch', button: 0 });
+  await jump.dispatchEvent('pointerdown', { pointerId: 32, pointerType: 'touch', button: 0 });
+  await expect(marker).toHaveAttribute('data-state', 'jumping');
+  await expect(marker).toHaveAttribute('data-vx', '-120');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(panel).toHaveAttribute('data-state', 'paused');
+  const x = await marker.getAttribute('data-x');
+  const y = await marker.getAttribute('data-y');
+  const vy = await marker.getAttribute('data-vy');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#resume-game')).toBeEnabled();
+  await page.waitForTimeout(150);
+  await expect(marker).toHaveAttribute('data-x', x ?? '');
+  await expect(marker).toHaveAttribute('data-y', y ?? '');
+  await expect(marker).toHaveAttribute('data-vy', vy ?? '');
+  await page.locator('#resume-game').click();
+  await expect(panel).toHaveAttribute('data-state', 'running');
+  await expect(marker).toHaveAttribute('data-vx', '0');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await expect(jump).toHaveAttribute('data-held', 'false');
 });

@@ -10,7 +10,7 @@ export interface SolidRect {
 
 export const movementSandboxConfig = {
   logicalSize: { width: 160, height: 160 } satisfies Size,
-  spawn: { x: 64, y: 120 } satisfies PlayerPosition,
+  spawn: { x: 96, y: 12 } satisfies PlayerPosition,
   physicsHz: 60,
   maxSteps: 4,
   solids: [

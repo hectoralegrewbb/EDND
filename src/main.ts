@@ -94,8 +94,11 @@ function renderPlayer(snapshot: PlayerSnapshot, ticks: number): void {
   if (snapshot.touchingCeiling) markerElement.dataset.ceilingHit = 'true';
   markerElement.dataset.state = snapshot.state;
   markerElement.dataset.jump = String(snapshot.state === 'jumping');
-  markerElement.textContent =
-    `X ${snapshot.x.toFixed(1)} · Y ${snapshot.y.toFixed(1)} · ${snapshot.state}`;
+  const position = `X ${snapshot.x.toFixed(1)} · Y ${snapshot.y.toFixed(1)}`;
+  const velocity = `VX ${snapshot.velocityX.toFixed(0)} · VY ${snapshot.velocityY.toFixed(0)}`;
+  markerElement.textContent = `${position} · ${velocity} · ${snapshot.state}`;
+  const previousMax = Number(markerElement.dataset.maxFallVy ?? 0);
+  markerElement.dataset.maxFallVy = String(Math.max(previousMax, snapshot.velocityY));
 }
 
 function fail(): void {
@@ -158,6 +161,8 @@ async function bootstrap(): Promise<void> {
     if (disposed) return;
 
     const movement = new URLSearchParams(window.location.search).get('mode') === 'movement';
+    const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
+    if (disposed) return;
     const displayConfig = movement
       ? { ...viewportConfig, logicalSize: movementSandboxConfig.logicalSize }
       : viewportConfig;
@@ -241,10 +246,13 @@ async function bootstrap(): Promise<void> {
     };
 
     let scene: import('phaser').Scene;
-    if (movement) {
-      const { MovementSandboxScene } = await import('./scenes/MovementSandboxScene');
-      if (disposed) return;
-      const movementScene = new MovementSandboxScene(runtime, playerConfig, onReady, renderPlayer);
+    if (movementModule) {
+      const movementScene = new movementModule.MovementSandboxScene(
+        runtime,
+        playerConfig,
+        onReady,
+        renderPlayer,
+      );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;
     } else {

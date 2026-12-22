@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 — Movement 2.1 / validación
+
+- CI inicial 51109611623 aprobó tipos y lint; formato falló en main.ts. Ajuste del bootstrap y carga de escena antes de registrar callbacks.
+- Spawn elevado en corredor libre para comprobar caída terminal; diagnóstico de VX/VY y máximo de caída en sesión. E2E adicional de multitouch y pausa con conservación de coordenadas y velocidad. Pendiente revalidación.
+
+
 ## 2026-12-22 — Movement Sandbox / Player Controller 2.1
 
 - Nuevo PlayerController desacoplado de Phaser mediante PlayerBody y ArcadeBodyAdapter; parámetros GDD experimentales, salto simple, sólidos estáticos y contactos.

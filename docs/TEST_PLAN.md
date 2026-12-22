@@ -53,7 +53,7 @@ Unit: muestreo único, bloqueo de input y limpieza de suscripciones. Integració
 
 ## Movement 2.1
 
-Unit: decisiones de salto, dirección, snapshots y validación. Integración: reloj 30/60/120 Hz, límite de recuperación y reset. E2E en modo movement: gravedad y aterrizaje, salto simple, pared, techo, pausa y rotación. Pendiente ampliar trayectoria física real a tasas controladas, caída terminal prolongada, multitouch y pruebas hardware. Regresión del modo integración sin alterar sus pruebas.
+Unit: decisiones de salto, dirección, snapshots y validación. Integración: reloj 30/60/120 Hz, límite de recuperación y reset. E2E en modo movement: gravedad, caída terminal prolongada, aterrizaje, salto simple, pared, techo, multitouch, pausa y rotación. Pendiente ampliar trayectoria física real a tasas controladas y pruebas hardware. Regresión del modo integración sin alterar sus pruebas.
 
 ## Rendimiento y release
 
