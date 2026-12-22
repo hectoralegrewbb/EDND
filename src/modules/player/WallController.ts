@@ -21,12 +21,7 @@ export class WallController {
     this.remainingMs = 0;
   }
 
-  update(
-    body: BodySnapshot,
-    direction: MoveX,
-    jump: boolean,
-    stepMs: number,
-  ): WallDecision {
+  update(body: BodySnapshot, direction: MoveX, jump: boolean, stepMs: number): WallDecision {
     if (body.grounded) {
       this.reset();
       return { sliding: false, launching: false };
