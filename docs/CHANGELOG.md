@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 — Bioma 1 / primera presentación artística
+
+- Modo level1 con adaptación pixel art nativa de Elio, larvas, terreno de raíces, fondo, peligros, salida y HUD de vida/agarre. Frames y animaciones iniciales, no atlas final.
+- Presentación separada de físicas, mismo layout verticalSliceConfig, modos diagnósticos intactos. Unit de dimensiones y E2E de arranque, stomp, descenso y pausa. CI pendiente; revisión visual y hardware físico pendientes.
+
+
 ## 2026-12-22 — Validación y handoff visual 4.2
 
 - Agrega comprobaciones de geometría del recorrido y prueba E2E de derrota/reinicio. CI pendiente.

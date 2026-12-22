@@ -258,7 +258,9 @@ async function bootstrap(): Promise<void> {
     if (disposed) return;
 
     const mode = new URLSearchParams(window.location.search).get('mode');
-    const slice = mode === 'slice';
+    const rootCave = mode === 'level1';
+    const slice = mode === 'slice' || rootCave;
+    document.body.dataset.rootCave = String(rootCave);
     const descent = mode === 'descent' || slice;
     const enemies = mode === 'enemies' || slice;
     const hazards = mode === 'hazards' || slice;
@@ -266,6 +268,7 @@ async function bootstrap(): Promise<void> {
     const combat = mode === 'combat' || health;
     const movement = mode === 'movement' || descent || combat;
     const layouts = {
+      level1: verticalSliceConfig,
       slice: verticalSliceConfig,
       hazards: hazardSandboxConfig,
       enemies: enemySandboxConfig,
@@ -274,6 +277,7 @@ async function bootstrap(): Promise<void> {
       descent: descentSandboxConfig,
     };
     const isLayout =
+      mode === 'level1' ||
       mode === 'slice' ||
       mode === 'hazards' ||
       mode === 'enemies' ||
@@ -367,7 +371,9 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (slice) {
+      if (rootCave) {
+        statusElement.textContent = 'Nivel 1 · Cavernas de raíces';
+      } else if (slice) {
         statusElement.textContent = 'Vertical Slice 4.1 · recorrido técnico';
       } else if (hazards) {
         statusElement.textContent = 'Hazard Sandbox 3.4 · peligros';
@@ -422,6 +428,7 @@ async function bootstrap(): Promise<void> {
               }
             }
           : undefined,
+        rootCave,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;

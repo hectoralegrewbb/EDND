@@ -67,6 +67,8 @@ Modo `?mode=hazards`: pinchos y vapor con aviso, daño activo y reposo, integrad
 
 Modo `?mode=slice`: recorrido diagnóstico integrado de principio a fin, salida verde al fondo y reinicio explícito. No es el nivel 1 definitivo.
 
+Modo `?mode=level1`: Cavernas de raíces, primera adaptación artística del mismo recorrido técnico. Sprites, terreno, HUD y peligros pixelados; disponible tras CI y publicación.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.

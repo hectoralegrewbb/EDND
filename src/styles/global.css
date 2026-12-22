@@ -190,3 +190,29 @@ button:disabled {
     align-self: center;
   }
 }
+
+/* The artistic mode keeps diagnostics in the DOM for automated tests and manual inspection. */
+body[data-root-cave='true'] #input-state,
+body[data-root-cave='true'] #marker-state,
+body[data-root-cave='true'] #viewport-state,
+body[data-root-cave='true'] #camera-state,
+body[data-root-cave='true'] #combat-state,
+body[data-root-cave='true'] #enemy-state,
+body[data-root-cave='true'] #hazard-state,
+body[data-root-cave='true'] .tick-diagnostic {
+  display: none;
+}
+
+body[data-root-cave='true'] #game-surface {
+  outline: 1px solid #69758b;
+}
+
+body[data-root-cave='true'] #input-controls button {
+  background: #30354d;
+  border-color: #6a738d;
+}
+
+body[data-root-cave='true'] #input-controls button[data-held='true'] {
+  background: #424d32;
+  border-color: #b5d97a;
+}
