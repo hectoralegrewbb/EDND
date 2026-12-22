@@ -88,7 +88,8 @@ export class GameRuntime {
       return this.frame;
     }
 
-    const delta = Number.isFinite(deltaMs) ? Math.max(0, Math.min(deltaMs, this.config.maxDeltaMs)) : 0;
+    const finiteDelta = Number.isFinite(deltaMs) ? deltaMs : 0;
+    const delta = Math.max(0, Math.min(finiteDelta, this.config.maxDeltaMs));
     const x = this.frame.x + (input.moveX * this.config.speed * delta) / 1000;
     const jumpActive = input.actions.jump.held || input.actions.jump.pressed;
     this.frame = Object.freeze({
