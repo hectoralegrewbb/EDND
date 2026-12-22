@@ -37,7 +37,9 @@ export function validatePlayerConfig(config: PlayerConfig): void {
         !Number.isFinite(wall.jumpSpeedY) ||
         wall.jumpSpeedY <= 0 ||
         !Number.isFinite(wall.lockMs) ||
-        wall.lockMs < 0))
+        wall.lockMs < 0 ||
+        !Number.isFinite(wall.contactGraceMs ?? 0) ||
+        (wall.contactGraceMs ?? 0) < 0))
   ) {
     throw new RangeError('Invalid player configuration');
   }

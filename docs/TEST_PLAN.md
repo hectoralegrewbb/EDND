@@ -67,6 +67,10 @@ Unit: slide solo hacia pared y descendiendo, límite restaurado al soltar, salto
 
 Unit: zona muerta, seguimiento bidireccional, límites, reset, snapshots e inputs inválidos. Integración: misma trayectoria de cámara con entradas programadas a 30/60/120 FPS y pausa. E2E: descenso entre plataformas, posición relativa y scroll, rotación durante pausa, resolución interna constante y modo movement independiente. Regresión de 140 pruebas. Pendiente recorrido físico en Android/gamepad y ajuste de composición.
 
+### Wall Mechanics 2.3.1
+
+Unit: contacto perdido, expiración, reset y bloqueo del mismo lado durante tolerancia. E2E: dos punteros sintéticos, liberar dirección y esperar pérdida de contacto antes del nuevo salto; verificar impulso opuesto y aterrizaje. Prueba física pendiente.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

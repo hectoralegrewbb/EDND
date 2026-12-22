@@ -261,7 +261,7 @@ async function bootstrap(): Promise<void> {
       statusElement.textContent = descent
         ? 'Descent Sandbox · cámara vertical'
         : movement
-          ? 'Movement Sandbox · físicas de prueba'
+          ? 'Movement Sandbox 2.3.1 · físicas de prueba'
           : 'Motor gráfico listo · prueba técnica';
       window.clearTimeout(timeout);
       runtime.start();

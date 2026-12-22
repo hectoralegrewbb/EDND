@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Wall Mechanics 2.3.1
+
+- Reporte de usuario: wall jump no responde. CI anterior aprobaba salto con dirección mantenida; no cubría pérdida de contacto al soltarla.
+- Ventana de tolerancia lateral de 100 ms por pasos de simulación, sin conceder wall slide fuera de contacto ni repetir salto del mismo lado. Conserva velocidades y bloqueo direccional existentes.
+- Regresión unit y E2E multitouch sintético con liberación de dirección antes del salto. Identificador de versión visible en modo movement. Pendiente CI y prueba física de usuario; causa exacta del reporte no confirmada.
+
+
 ## 2026-12-22 — Movement Sandbox / Vertical Camera 2.4
 
 - Wall Mechanics 2.3 integrado (43945d5), CI 51116875742 aprobado (65 unit/integración, 75 E2E, cero vulnerabilidades); publicación separada en main.
