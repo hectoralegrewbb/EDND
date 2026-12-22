@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Environmental Hazards 3.4
+
+- Módulo hazards independiente: peligros estáticos y temporizados con aviso, actividad y reposo, daño por contacto activo.
+- Demo hazards, daño compartido con salud, máximo por tick para contactos simultáneos; ciclos y cantidades experimentales. Pausa congela temporizadores.
+- Unit y E2E de fases, daño y pausa. CI pendiente; rama incluye salud y patrullas pendientes de integración. Sin arte ni persistencia.
+
+
 ## 2026-12-22 — Enemy Patrol 3.3
 
 - PR #12 stomp integrado (311fc64); 89 unit/integración, 105 E2E, cero vulnerabilidades.

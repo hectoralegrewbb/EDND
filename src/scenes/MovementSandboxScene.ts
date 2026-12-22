@@ -8,6 +8,8 @@ import type { MovementSandboxLayout } from '../config/movementSandbox';
 import { CameraController } from '../modules/camera';
 import type { CameraSnapshot } from '../modules/camera';
 import { HealthController, StompController } from '../modules/combat';
+import { HazardController } from '../modules/hazards';
+import type { HazardSnapshot } from '../modules/hazards';
 import { PatrolController } from '../modules/enemies';
 import type { EnemySnapshot } from '../modules/enemies';
 import type { CombatRect, CombatSnapshot, HealthSnapshot } from '../modules/combat';
@@ -19,6 +21,8 @@ export class MovementSandboxScene extends Phaser.Scene {
   private health: HealthController | undefined;
   private readonly targets = new Map<string, Phaser.GameObjects.Rectangle>();
   private readonly patrols = new Map<string, PatrolController>();
+  private readonly hazards = new Map<string, HazardController>();
+  private readonly hazardShapes = new Map<string, Phaser.GameObjects.Rectangle>();
   private player: PlayerController | undefined;
   private adapter: ArcadeBodyAdapter | undefined;
   private ticks = 0;
@@ -33,6 +37,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     private readonly onCombat?: (snapshot: CombatSnapshot) => void,
     private readonly onHealth?: (snapshot: HealthSnapshot) => void,
     private readonly onEnemies?: (snapshots: readonly EnemySnapshot[]) => void,
+    private readonly onHazards?: (snapshots: readonly HazardSnapshot[]) => void,
   ) {
     super({ key: 'MovementSandbox' });
     this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
@@ -90,6 +95,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.presentEnemies();
     this.health = this.layout.health ? new HealthController(this.layout.health) : undefined;
     if (this.health) this.onHealth?.(this.health.getSnapshot());
+    this.createHazards();
     const shape = this.add.rectangle(
       spawn.x,
       spawn.y,
@@ -150,12 +156,46 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.presentEnemies();
   }
 
+  private createHazards(): void {
+    for (const config of this.layout.hazards ?? []) {
+      if (!this.health || this.hazards.has(config.id)) {
+        throw new RangeError('Hazards require health and unique ids');
+      }
+      const hazard = new HazardController(config);
+      this.hazards.set(config.id, hazard);
+      const shape = this.add
+        .rectangle(config.x, config.y, config.width, config.height, 0xd99a42)
+        .setOrigin(0);
+      this.hazardShapes.set(config.id, shape);
+    }
+    this.presentHazards();
+  }
+
+  private presentHazards(): void {
+    if (this.hazards.size === 0) return;
+    const snapshots = [...this.hazards.values()].map((hazard) => hazard.getSnapshot());
+    for (const snapshot of snapshots) {
+      const shape = this.hazardShapes.get(snapshot.id);
+      const color = snapshot.phase === 'active' ? 0xc65d52 : 0xd99a42;
+      const alpha = snapshot.phase === 'active' ? 0.85 : snapshot.phase === 'warning' ? 0.35 : 0.1;
+      shape?.setFillStyle(color, alpha);
+    }
+    this.onHazards?.(Object.freeze(snapshots));
+  }
+
   private resolveHealth(snapshot: PlayerSnapshot, stepMs: number): void {
     const health = this.health;
     if (!health) return;
     const before = health.getSnapshot();
     health.advance(stepMs);
-    if (this.combat?.hasDamageContact(this.combatRect(snapshot))) health.applyDamage();
+    const rect = this.combatRect(snapshot);
+    let damage = this.combat?.hasDamageContact(rect) ? (this.layout.health?.contactDamage ?? 1) : 0;
+    for (const hazard of this.hazards.values()) {
+      hazard.update(stepMs);
+      damage = Math.max(damage, hazard.damageAt(rect));
+    }
+    this.presentHazards();
+    if (damage > 0) health.applyDamage(damage);
     const after = health.getSnapshot();
     if (after !== before) this.onHealth?.(after);
   }
@@ -183,6 +223,8 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.health = undefined;
     this.targets.clear();
     this.patrols.clear();
+    this.hazards.clear();
+    this.hazardShapes.clear();
   }
 
   update(_time: number, delta: number): void {
