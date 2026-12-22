@@ -1,0 +1,46 @@
+name: Toolchain CI
+
+on:
+  push:
+    branches: [main, chore/toolchain]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verify runtime
+        run: |
+          test "$(node -v)" = "v$(cat .nvmrc)"
+          test "$(npm -v)" = "11.21.3"
+      - name: Require lockfile
+        run: test -f package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run test:e2e
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

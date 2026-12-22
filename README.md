@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 0 (Foundation), documentación inicial. Aún no existe una build jugable.
+**Estado:** fase 0.2 (Toolchain), configuración inicial con lockfile versionado; validación final de CI pendiente. Aún no existe una build jugable.
 
 ## Stack y plataformas
 
@@ -25,7 +25,20 @@ Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos 
 
 ## Desarrollo
 
-La fase siguiente configurará Node, npm, TypeScript, Phaser y Vite, fijará versiones y añadirá scripts de desarrollo, compilación y pruebas. Los comandos npm todavía no están disponibles.
+Node 24.24.0 y npm 11.21.3 (ver .nvmrc y package.json). Phaser 4.3.0, TypeScript 5.9.3 y Vite 8.4.5 con versiones exactas. El lockfile inicial fue generado por npm en GitHub Actions, verificado contra el artefacto original y versionado.
+
+```sh
+npm ci
+npm run dev
+npm run build
+npm run preview
+npx playwright install chromium firefox
+npm run check
+```
+
+Scripts adicionales: typecheck, lint, format, format:check, test, test:watch y test:e2e (requiere build previa). En Android físico, usar `npm run dev:lan` y abrir la IP de la PC con puerto 5173 en una red confiable. El servidor normal escucha solo localhost; no exponerlo a Internet. El canvas actual es exclusivamente una prueba técnica, no una resolución de juego aprobada.
+
+CI comprueba instalación, tipos, formato, lint, unit, build, E2E y audit; no despliega. CI exige el lockfile versionado en todas las ramas y utiliza npm ci. La primera ejecución completa (51072798979) pasó instalación, tipos, lint, formato, unit, build, E2E y auditoría al umbral high. La revalidación del commit con lockfile versionado y la prueba Android física siguen pendientes.
 
 Antes de modificar un módulo: identificar sus APIs y dependencias, presentar plan, riesgo y pruebas; pedir aprobación si se afectan varios módulos o el despliegue. Mantener firmas y estructura, no refactorizar fuera del alcance y actualizar el changelog. Documentación en español, identificadores de código en inglés.
 

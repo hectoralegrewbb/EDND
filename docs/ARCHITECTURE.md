@@ -7,9 +7,13 @@
 - Separación estricta de lógica de juego, presentación y plataforma. Sin backend ni autenticación para la primera fase.
 - TypeScript estricto, configuración centralizada, módulos autocontenidos con APIs públicas y composición por escenas.
 
-## Stack de implementación propuesto
+## Stack de implementación inicial
 
-Phaser 4.x, Arcade Physics, Node.js 24 LTS, npm, Vitest, Playwright, ESLint, Prettier, Tiled y GitHub Actions. Verificar compatibilidad real antes de instalar, fijar versiones y versionar package-lock.json. No se han instalado dependencias. No incorporar telemetría por defecto.
+Phaser 4.x, Arcade Physics, Node.js 24 LTS, npm, Vitest, Playwright, ESLint, Prettier, Tiled y GitHub Actions. Versiones directas fijadas en package.json y Node en .nvmrc; la resolución transitiva se realizó mediante npm real en GitHub Actions (ejecución 51072798979). Se verificó y versionó package-lock.json sin alterar el artefacto. El entorno local no alcanzó el registro npm (EAI_AGAIN); CI completó las pruebas de toolchain. No incorporar telemetría por defecto.
+
+## Bootstrap de fase 0.2
+
+src/main.ts consume Phaser y DOM, crea exclusivamente un canvas diagnóstico y notifica carga, éxito o error recuperable. No exporta API de gameplay ni fija resolución de producción. CSS fluido, safe areas y escalado proporcional. El acceso LAN es explícito (dev:lan); por defecto localhost. CI de solo lectura sin despliegues; todas las ejecuciones exigen lockfile versionado y npm ci.
 
 ## Escenas y flujo
 
