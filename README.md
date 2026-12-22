@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 2.3 (Wall Mechanics), implementación en validación. Integration Sandbox conservado. Demo técnica, no gameplay de producción.
+**Estado:** base de movimiento, combate y peligros integrada; Vertical Slice técnico y validación en curso. Demo técnica, no gameplay de producción.
 
 ## Stack y plataformas
 
@@ -22,6 +22,7 @@ Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos 
 | [SECURITY](docs/SECURITY.md) | Validación, persistencia y seguridad |
 | [CHANGELOG](docs/CHANGELOG.md) | Cambios aprobados y pendientes |
 | [TEST_PLAN](docs/TEST_PLAN.md) | Criterios de aceptación |
+| [BALANCE](docs/BALANCE.md) | Parámetros experimentales y protocolo de playtest |
 
 ## Desarrollo
 
@@ -46,13 +47,13 @@ El panel de diagnóstico muestra dirección y acciones mantenidas. Teclado: A/D 
 
 El panel de ciclo de vida muestra los ticks de diagnóstico. Escape o el control Pausa detienen Phaser. Perder foco, ocultar la página o una navegación conservada por BFCache requieren confirmación explícita mediante Continuar cuando el host vuelve a estar disponible. La prueba real de BFCache, bloqueo de pantalla y gamepad físico sigue pendiente.
 
-El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el marcador, salto cambia su altura y color sin físicas; pausa y Continuar prueban lifecycle. Métricas visibles de escala, DPR, coordenadas y ticks. Para probar en PC y móvil en la misma red, usar dev:lan; La URL objetivo de Pages es https://hectoralegrewbb.github.io/EDND/ (publicación y verificación pendientes de CI). El pipeline solo publica dist/ tras superar todas las pruebas y auditoría. Para activar el origen de publicación si fuera necesario: Settings > Pages > Source > GitHub Actions.
+El Sandbox muestra una cuadrícula y marcador abstracto: dirección mueve el marcador, salto cambia su altura y color sin físicas; pausa y Continuar prueban lifecycle. Métricas visibles de escala, DPR, coordenadas y ticks. Para probar en PC y móvil en la misma red, usar dev:lan; La demo publicada está en https://hectoralegrewbb.github.io/EDND/; cada nuevo modo requiere que su revisión supere CI y Pages. El pipeline solo publica dist/ tras superar todas las pruebas y auditoría. Para activar el origen de publicación si fuera necesario: Settings > Pages > Source > GitHub Actions.
 
 Movement Sandbox: abrir `?mode=movement` en la demo web una vez integrado y publicado. A/D o flechas para caminar, espacio para salto simple, Escape para pausa, Continuar para reanudar. Rectángulos provisionales, gravedad y colisiones reales; no son arte ni balance definitivos. Parámetros en src/config/player.ts y escenario en src/config/movementSandbox.ts. La URL sin query conserva Integration Sandbox.
 
 En fase 2.2, soltar salto antes del ápice acorta el ascenso. Mantener salto conserva el impulso completo; coyote de 100 ms tras salir de plataforma, sin doble salto. Sin jump buffer.
 
-Fase 2.3: mantener dirección contra una pared mientras se cae limita el descenso; pulsar salto en contacto aéreo impulsa hacia el lado opuesto. El mismo lado no puede repetir salto hasta suelo o salto de pared opuesta. Pared de prueba extendida; parámetros experimentales en player.ts.
+Fase 2.3: mantener dirección contra una pared mientras se cae limita el descenso; pulsar salto en contacto aéreo impulsa hacia el lado opuesto. Desde 2.3.2, el mismo lado admite saltos repetidos mientras quede resistencia: 1200 ms de slide, coste de 200 ms por salto y recuperación al aterrizar. Pared de prueba extendida; parámetros experimentales en player.ts.
 
 Fase 2.4: modo `?mode=descent` con pozo diagnóstico de 160 × 960 px, cámara vertical acotada y zona muerta. Movimiento conserva el sandbox de 160 × 160. Sin arte ni cambios de físicas; parámetros en src/config/descentSandbox.ts. Disponible tras CI y publicación.
 

@@ -28,3 +28,22 @@ Subconjuntos cromáticos por nivel; contraste legible de jugador, terreno, pelig
 - Tipografía, iconografía, diseño del menú, paleta final y distribución exacta del HUD pendientes.
 
 Ver [TEST_PLAN](TEST_PLAN.md) para matriz de viewport.
+
+## Handoff visual del Vertical Slice (propuesta)
+
+La demo de fase 4.1 usa 160×160 lógicos y hitbox de jugador de 12×18. No sustituir estos valores por la resolución de producción propuesta (240×240) ni por dimensiones de sprite. Validar la composición y la física antes de una migración.
+
+| Recurso | Tamaño propuesto | Ancla / contrato |
+| --- | --- | --- |
+| Jugador | 16×24 px por cuadro | Centro horizontal; pies alineados al borde inferior de hitbox |
+| Enemigo pequeño | 16×16 px por cuadro | Pies alineados a plataforma; no modificar área de stomp |
+| Terreno | Tiles 16×16 px | Cuadrícula y bordes sólidos independientes de decoración |
+| Pinchos | Módulos 16×16 px | Punta visible coherente con zona dañina |
+| Vapor | Módulo 16×16 px o atlas | Aviso, actividad y reposo distinguibles por forma y contraste |
+| Corazón / agarre | Icono 8×8 o 16×16 y barra | Hasta ocho corazones, sin ocultar zona jugable |
+
+Primera tanda propuesta: silueta del protagonista; idle, run, jump, fall, wall slide, wall jump, hurt y death; gusano o larva patrullera; tiles de raíz y tierra; iconos de salud y agarre. Frames y cadencia sujetos a exploración visual. Mantener origen consistente entre cuadros y espejar horizontalmente cuando corresponda.
+
+Entrega propuesta: PNG RGBA transparente, tamaño nativo, sin antialias ni escalado previo; atlas y metadatos documentados, fuente editable separada cuando exista. Identificadores semánticos, sin dependencia de archivos de un módulo de gameplay. Nombres definitivos y rutas de assets se acuerdan antes de introducir un cargador. Registrar autoría, procedencia y licencia de cada recurso antes de distribuir. No se han creado ni incorporado assets finales.
+
+Criterios: siluetas reconocibles a escala 1×, distinguir terreno/peligros/enemigos sin depender solo de color, contraste de avisos, animaciones sin modificar hitbox ni temporizadores, pruebas a 320 px CSS en portrait/landscape. La paleta EDND-32 y tamaños anteriores siguen pendientes de aprobación. Las representaciones geométricas continuarán disponibles como diagnóstico. Consultar [BALANCE](BALANCE.md) para métricas y pruebas antes de cambiar la presentación.
