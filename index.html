@@ -28,6 +28,11 @@
           <button type="button" data-input-action="confirm" disabled>OK</button>
         </div>
         <p id="input-state" data-move-x="0">Controles en espera</p>
+        <section id="lifecycle-panel" data-state="booting" aria-label="Ciclo de vida">
+          <p id="lifecycle-state" role="status">Inicializando</p>
+          <button id="resume-game" type="button" hidden disabled>Continuar</button>
+          <p class="tick-diagnostic">Ticks: <span id="simulation-ticks">0</span></p>
+        </section>
       </section>
       <button id="retry" type="button" hidden>Reintentar</button>
     </main>

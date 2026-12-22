@@ -33,6 +33,9 @@ test('clears input on blur and keeps controls inside the viewport', async ({ pag
   await expect(right).toHaveAttribute('data-held', 'false');
   await page.keyboard.up('KeyD');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#lifecycle-panel')).toHaveAttribute('data-state', 'paused');
+  await page.locator('#resume-game').click();
+  await expect(page.locator('#lifecycle-panel')).toHaveAttribute('data-state', 'running');
 
   for (const size of [
     { width: 320, height: 568 },

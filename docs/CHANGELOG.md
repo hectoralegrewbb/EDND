@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Cross-platform Core / Platform Lifecycle 1.3
+
+- Input 1.2: CI 51079773617 aprobado (29 unit, 25 E2E, cero vulnerabilidades npm); PR #3 integrado en main (8daf76a417b5693beb24a73fed77fa032cb17e95).
+- Implementada máquina de estados de lifecycle y fuente de navegador, motivos independientes y reanudación explícita. Bootstrap usa APIs públicas de input y Phaser, sin cambiar viewport ni input.
+- Panel DOM de pausa, reanudación y contador de ticks. BFCache conservado cuando pagehide.persisted; HMR y navegación definitiva liberan recursos.
+- Prueba de input existente actualizada para confirmar reanudación tras blur/focus; nuevos casos unit y E2E de pausa, foco, rotación y pagehide/pageshow simulados. Pendiente CI, Android/gamepad físicos y BFCache real. Sin dependencias, gameplay, auth, storage, fetch ni deploy.
+
+
 ## 2026-12-22 — Cross-platform Core / Input Manager 1.2
 
 - Viewport 1.1: CI 51078555931 completo aprobado; PR #2 integrado en main (9bb7125df7401d2e51c2510541a024afb71d8d96).

@@ -141,3 +141,22 @@ button:disabled {
   font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
+
+#lifecycle-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+#resume-game {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0.25rem 0.75rem;
+}
+
+.tick-diagnostic {
+  font-variant-numeric: tabular-nums;
+}

@@ -2,7 +2,7 @@
 
 Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos y la búsqueda de un gato perdido.
 
-**Estado:** fase 1.2 (Input Manager), implementación en validación. Viewport 1.1 integrado en main. Aún no existe una build jugable.
+**Estado:** fase 1.3 (Platform Lifecycle), implementación en validación. Input 1.2 integrado en main. Aún no existe una build jugable.
 
 ## Stack y plataformas
 
@@ -38,11 +38,13 @@ npm run check
 
 Scripts adicionales: typecheck, lint, format, format:check, test, test:watch y test:e2e (requiere build previa). En Android físico, usar `npm run dev:lan` y abrir la IP de la PC con puerto 5173 en una red confiable. El servidor normal escucha solo localhost; no exponerlo a Internet. El canvas actual es exclusivamente una prueba técnica. Su resolución lógica y preferencia de escala se configuran en `src/config/viewport.ts`; no son una resolución de juego aprobada.
 
-CI comprueba instalación, tipos, formato, lint, unit, build, E2E y audit; no despliega. CI exige el lockfile versionado en todas las ramas y utiliza npm ci. La primera ejecución completa (51072798979) pasó instalación, tipos, lint, formato, unit, build, E2E y auditoría al umbral high. El commit final de Foundation pasó CI de push y PR (51075457749 y 51075543418), y el PR #1 se integró en main. Viewport 1.1 pasó CI 51078555931 y fue integrado mediante PR #2. La prueba Android física sigue pendiente.
+CI comprueba instalación, tipos, formato, lint, unit, build, E2E y audit; no despliega. CI exige el lockfile versionado en todas las ramas y utiliza npm ci. La primera ejecución completa (51072798979) pasó instalación, tipos, lint, formato, unit, build, E2E y auditoría al umbral high. El commit final de Foundation pasó CI de push y PR (51075457749 y 51075543418), y el PR #1 se integró en main. Viewport 1.1 pasó CI 51078555931 y fue integrado mediante PR #2. Input 1.2 pasó CI 51079773617 (29 unit y 25 E2E), integrado mediante PR #3. La prueba Android física sigue pendiente.
 
 Antes de modificar un módulo: identificar sus APIs y dependencias, presentar plan, riesgo y pruebas; pedir aprobación si se afectan varios módulos o el despliegue. Mantener firmas y estructura, no refactorizar fuera del alcance y actualizar el changelog. Documentación en español, identificadores de código en inglés.
 
 El panel de diagnóstico muestra dirección y acciones mantenidas. Teclado: A/D o flechas, espacio, Escape y Enter. Touch: botones de prueba. Gamepad estándar: D-pad/stick, botón inferior para salto, Start para pausa, botón derecho para confirmación diagnóstica. Los mapeos están en src/config/input.ts; no son controles de producción aprobados. Conectar un gamepad y activarlo con un botón puede ser necesario para que el navegador lo exponga.
+
+El panel de ciclo de vida muestra los ticks de diagnóstico. Escape o el control Pausa detienen Phaser. Perder foco, ocultar la página o una navegación conservada por BFCache requieren confirmación explícita mediante Continuar cuando el host vuelve a estar disponible. La prueba real de BFCache, bloqueo de pantalla y gamepad físico sigue pendiente.
 
 ## Roadmap
 
