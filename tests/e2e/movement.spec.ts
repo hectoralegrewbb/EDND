@@ -180,3 +180,30 @@ test('wall jump accepts a new touch after direction release', async ({ page }) =
   await jump.dispatchEvent('pointerup', { pointerId: 43, pointerType: 'touch' });
   await expect(marker).toHaveAttribute('data-grounded', 'true');
 });
+
+test('can wall jump twice against the same wall without landing', async ({ page }) => {
+  await page.goto('/?mode=descent');
+  const marker = page.locator('#marker-state');
+  const read = async (key: string) => Number(await marker.getAttribute(`data-${key}`));
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  await page.keyboard.down('ArrowRight');
+  await expect(marker).toHaveAttribute('data-wall-sliding', 'true');
+  const initialGrip = await read('wall-grip-ms');
+  await page.keyboard.down('Space');
+  await expect(marker).toHaveAttribute('data-wall-jumping', 'true');
+  await expect(marker).toHaveAttribute('data-vx', '-140');
+  await page.keyboard.up('Space');
+  await expect(marker).toHaveAttribute('data-wall-jumping', 'false');
+  await expect(marker).toHaveAttribute('data-right', 'true');
+  await expect(marker).toHaveAttribute('data-grounded', 'false');
+  const remaining = await read('wall-grip-ms');
+  expect(remaining).toBeLessThanOrEqual(initialGrip - 200 + 1e-6);
+  await page.keyboard.down('Space');
+  await expect(marker).toHaveAttribute('data-wall-jumping', 'true');
+  await expect(marker).toHaveAttribute('data-vx', '-140');
+  expect(await read('wall-grip-ms')).toBeLessThanOrEqual(remaining - 200 + 1e-6);
+  await page.keyboard.up('Space');
+  await page.keyboard.up('ArrowRight');
+  await expect(marker).toHaveAttribute('data-grounded', 'true');
+  expect(await read('wall-grip-ms')).toBe(1200);
+});

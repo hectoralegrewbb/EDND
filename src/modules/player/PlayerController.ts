@@ -1,6 +1,10 @@
 import type { InputSnapshot } from '../input';
 import { JumpController } from './JumpController';
-import { WallController } from './WallController';
+import {
+  DEFAULT_GRIP_DURATION_MS,
+  DEFAULT_WALL_JUMP_COST_MS,
+  WallController,
+} from './WallController';
 import type {
   PlayerBody,
   PlayerConfig,
@@ -21,6 +25,8 @@ export function validatePlayerConfig(config: PlayerConfig): void {
   const cut = config.jumpCutSpeed ?? config.jumpSpeed;
   const coyote = config.coyoteTimeMs ?? 0;
   const wall = config.wall;
+  const gripDuration = wall?.gripDurationMs ?? DEFAULT_GRIP_DURATION_MS;
+  const jumpCost = wall?.jumpCostMs ?? DEFAULT_WALL_JUMP_COST_MS;
   if (
     required.some((value) => !Number.isFinite(value) || value <= 0) ||
     !Number.isFinite(cut) ||
@@ -39,7 +45,12 @@ export function validatePlayerConfig(config: PlayerConfig): void {
         !Number.isFinite(wall.lockMs) ||
         wall.lockMs < 0 ||
         !Number.isFinite(wall.contactGraceMs ?? 0) ||
-        (wall.contactGraceMs ?? 0) < 0))
+        (wall.contactGraceMs ?? 0) < 0 ||
+        !Number.isFinite(gripDuration) ||
+        gripDuration <= 0 ||
+        !Number.isFinite(jumpCost) ||
+        jumpCost <= 0 ||
+        jumpCost > gripDuration))
   ) {
     throw new RangeError('Invalid player configuration');
   }
@@ -76,6 +87,7 @@ export class PlayerController {
 
   private readSnapshot(): PlayerSnapshot {
     const body = this.body.read();
+    if (body.grounded && body.velocityY >= 0) this.wall?.reset();
     let state: PlayerState;
     if (body.grounded) state = Math.abs(body.velocityX) > 0 ? 'running' : 'idle';
     else state = body.velocityY < 0 ? 'jumping' : 'falling';
@@ -89,6 +101,7 @@ export class PlayerController {
         body.velocityY >= 0 &&
         (body.touchingLeft || body.touchingRight),
       wallJumping: this.wallJumping && !body.grounded,
+      ...(this.wall ? { wallGripRemainingMs: this.wall.getGripRemainingMs() } : {}),
     });
   }
 

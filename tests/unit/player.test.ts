@@ -219,27 +219,23 @@ describe('wall mechanics', () => {
     player.dispose();
   });
 
-  it('blocks repeated same-side wall jumps until landing', () => {
+  it('allows repeated jumps on the same side while grip remains', () => {
     const { player, input, patch } = fixture(false);
     patch({ touchingRight: true, velocityY: 80 });
     player.syncContacts();
     player.update(input(1, true));
+    expect(player.syncContacts().wallGripRemainingMs).toBe(1000);
+    patch({ touchingRight: false });
     player.syncContacts();
-    for (let i = 0; i < 6; i += 1) player.update(input(0, false, true));
-    patch({ velocityY: 50 });
-    player.syncContacts();
-    player.update(input(1, true));
-    expect(player.syncContacts().velocityY).toBe(50);
-    patch({ grounded: true, velocityY: 0 });
-    player.syncContacts();
-    player.update(input(0));
-    patch({ grounded: false, touchingRight: false, velocityY: 50 });
-    player.syncContacts();
-    for (let i = 0; i < 6; i += 1) player.update(input(0));
-    patch({ touchingRight: true });
+    for (let i = 0; i < 5; i += 1) player.update(input(0, false, true));
+    patch({ touchingRight: true, velocityY: 50 });
     player.syncContacts();
     player.update(input(1, true));
-    expect(player.syncContacts().velocityY).toBe(-260);
+    expect(player.syncContacts()).toMatchObject({
+      velocityX: -140,
+      velocityY: -260,
+      wallGripRemainingMs: 800,
+    });
     player.dispose();
   });
 
@@ -298,24 +294,18 @@ describe('wall contact grace', () => {
     player.dispose();
   });
 
-  it('does not slide on remembered contact or grant another same-side jump', () => {
+  it('does not slide or spend grip on remembered contact alone', () => {
     const { player, input, patch } = fixture(false);
     patch({ touchingRight: true, velocityY: 100 });
     player.syncContacts();
-    player.update(input(1, true));
-    patch({ touchingRight: false });
-    player.syncContacts();
-    for (let i = 0; i < 6; i += 1) player.update(input(0, false, true));
-    patch({ touchingRight: true, velocityY: 80 });
-    player.syncContacts();
-    player.update(input(1));
+    player.update(input(0));
     patch({ touchingRight: false, velocityY: 50 });
     player.syncContacts();
-    player.update(input(1, true));
+    player.update(input(1));
     expect(player.syncContacts()).toMatchObject({
       velocityY: 50,
       wallSliding: false,
-      wallJumping: false,
+      wallGripRemainingMs: 1200,
     });
     player.dispose();
   });
@@ -335,6 +325,81 @@ describe('wall contact grace', () => {
       wall: { slideSpeed: 65, jumpSpeedX: 140, jumpSpeedY: 260, lockMs: 100, contactGraceMs: -1 },
     };
     expect(() => new PlayerController(body, invalid)).toThrow(RangeError);
+    player.dispose();
+  });
+});
+
+describe('wall grip stamina', () => {
+  it('spends 72 slide steps, releases the fall cap and rejects jumps when exhausted', () => {
+    const { player, body, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 65 });
+    player.syncContacts();
+    for (let i = 0; i < 72; i += 1) {
+      player.update(input(1));
+      player.syncContacts();
+    }
+    expect(player.getSnapshot().wallGripRemainingMs).toBe(0);
+    player.update(input(1, true));
+    expect(player.syncContacts()).toMatchObject({
+      wallSliding: false,
+      wallJumping: false,
+      velocityY: 65,
+      wallGripRemainingMs: 0,
+    });
+    expect(body.setFallSpeedLimit).toHaveBeenLastCalledWith(null);
+    player.dispose();
+  });
+
+  it('shares grip across contacts and does not refill it when idle or paused', () => {
+    const { player, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 65 });
+    player.syncContacts();
+    for (let i = 0; i < 12; i += 1) player.update(input(1));
+    const before = player.syncContacts().wallGripRemainingMs;
+    expect(before).toBeCloseTo(1000);
+    patch({ touchingRight: false, velocityY: 100 });
+    player.syncContacts();
+    for (let i = 0; i < 120; i += 1) player.update(input(0));
+    for (let i = 0; i < 120; i += 1) player.getSnapshot();
+    expect(player.syncContacts().wallGripRemainingMs).toBe(before);
+    patch({ touchingLeft: true });
+    player.syncContacts();
+    player.update(input(-1, true));
+    expect(player.syncContacts().wallGripRemainingMs).toBeCloseTo(800);
+    player.dispose();
+  });
+
+  it('charges every wall jump, blocks the seventh, and replenishes on landing', () => {
+    const { player, input, patch } = fixture(false);
+    for (let i = 0; i < 6; i += 1) {
+      patch({ touchingRight: true, velocityY: 80 });
+      player.syncContacts();
+      player.update(input(1, true));
+      expect(player.syncContacts().velocityY).toBe(-260);
+      patch({ touchingRight: false });
+      player.syncContacts();
+      for (let j = 0; j < 5; j += 1) player.update(input(0, false, true));
+    }
+    patch({ touchingRight: true, velocityY: 80 });
+    player.syncContacts();
+    player.update(input(1, true));
+    expect(player.syncContacts()).toMatchObject({ velocityY: 80, wallGripRemainingMs: 0 });
+    patch({ grounded: true, velocityY: 0 });
+    expect(player.syncContacts().wallGripRemainingMs).toBe(1200);
+    player.dispose();
+  });
+
+  it('rejects invalid grip budgets and jump costs', () => {
+    const { player, body } = fixture();
+    const wall = {
+      slideSpeed: 65,
+      jumpSpeedX: 140,
+      jumpSpeedY: 260,
+      lockMs: 100,
+      gripDurationMs: 100,
+      jumpCostMs: 200,
+    };
+    expect(() => new PlayerController(body, { ...playerConfig, wall })).toThrow(RangeError);
     player.dispose();
   });
 });

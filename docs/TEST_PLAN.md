@@ -71,6 +71,10 @@ Unit: zona muerta, seguimiento bidireccional, límites, reset, snapshots e input
 
 Unit: contacto perdido, expiración, reset y bloqueo del mismo lado durante tolerancia. E2E: dos punteros sintéticos, liberar dirección y esperar pérdida de contacto antes del nuevo salto; verificar impulso opuesto y aterrizaje. Prueba física pendiente.
 
+### Wall Mechanics 2.3.2
+
+Unit: 72 pasos de agarre a 60 Hz, caída sin cap al agotarse, salto repetido en el mismo lado, coste por salto, presupuesto compartido, pausa, recuperación al aterrizar, validación. E2E: dos saltos consecutivos en la pared derecha del pozo, consumo y recarga; regresiones de salto normal, touch y cámara.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.
