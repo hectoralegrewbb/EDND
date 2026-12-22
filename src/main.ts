@@ -1,4 +1,6 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
+import { descentSandboxConfig } from './config/descentSandbox';
+import type { CameraSnapshot } from './modules/camera';
 import { movementSandboxConfig } from './config/movementSandbox';
 import { playerConfig } from './config/player';
 import type { PlayerSnapshot } from './modules/player';
@@ -104,6 +106,18 @@ function renderPlayer(snapshot: PlayerSnapshot, ticks: number): void {
   markerElement.dataset.maxFallVy = String(Math.max(previousMax, snapshot.velocityY));
 }
 
+function renderCamera(snapshot: CameraSnapshot): void {
+  markerElement.dataset.cameraY = String(snapshot.scrollY);
+  markerElement.dataset.cameraMaxY = String(snapshot.maxScrollY);
+  markerElement.dataset.screenY = String(snapshot.targetScreenY);
+  const cameraLabel = document.querySelector<HTMLElement>('#camera-state');
+  if (cameraLabel) {
+    cameraLabel.hidden = false;
+    const depth = snapshot.scrollY.toFixed(0);
+    cameraLabel.textContent = `Cámara: ${depth} / ${snapshot.maxScrollY} px`;
+  }
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -163,11 +177,14 @@ async function bootstrap(): Promise<void> {
     const { IntegrationSandboxScene } = await import('./scenes/IntegrationSandboxScene');
     if (disposed) return;
 
-    const movement = new URLSearchParams(window.location.search).get('mode') === 'movement';
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    const descent = mode === 'descent';
+    const movement = mode === 'movement' || descent;
+    const layout = descent ? descentSandboxConfig : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
     const displayConfig = movement
-      ? { ...viewportConfig, logicalSize: movementSandboxConfig.logicalSize }
+      ? { ...viewportConfig, logicalSize: layout.logicalSize }
       : viewportConfig;
     const viewport = new ViewportManager(displayConfig, createBrowserViewportSource(gameParent));
     disposeViewport = () => viewport.dispose();
@@ -241,9 +258,11 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      statusElement.textContent = movement
-        ? 'Movement Sandbox 2.3.1 · físicas de prueba'
-        : 'Motor gráfico listo · prueba técnica';
+      statusElement.textContent = descent
+        ? 'Descent Sandbox · cámara vertical'
+        : movement
+          ? 'Movement Sandbox 2.3.1 · físicas de prueba'
+          : 'Motor gráfico listo · prueba técnica';
       window.clearTimeout(timeout);
       runtime.start();
     };
@@ -255,6 +274,8 @@ async function bootstrap(): Promise<void> {
         playerConfig,
         onReady,
         renderPlayer,
+        layout,
+        descent ? renderCamera : undefined,
       );
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;
@@ -285,7 +306,7 @@ async function bootstrap(): Promise<void> {
               default: 'arcade',
               arcade: {
                 gravity: { x: 0, y: 0 },
-                fps: movementSandboxConfig.physicsHz,
+                fps: layout.physicsHz,
                 fixedStep: true,
                 customUpdate: true,
               },

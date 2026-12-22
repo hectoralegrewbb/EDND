@@ -125,6 +125,13 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - PlayerController coordina salto normal y pared; PlayerBody añade límite de caída opcional, adaptador Arcade lo aplica por paso. Configuración wall opcional; diagnóstico DOM.
 - Escenario de movimiento extiende pared derecha; sin nuevos módulos de plataforma.
 
+### Vertical Camera (fase 2.4)
+
+- src/modules/camera/index.ts: API pública CameraController y tipos. Consume coordenada Y y configuración; sin dependencia de Phaser ni player.
+- CameraController.ts: seguimiento acotado, zona muerta, reset, snapshots.
+- src/config/descentSandbox.ts: layout diagnóstico profundo; MovementSandboxScene acepta layout opcional y aplica cámara de Phaser tras paso físico.
+- src/main.ts: selección de modo descent y diagnóstico de cámara; viewport y player intactos.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

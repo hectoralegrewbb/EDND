@@ -54,6 +54,8 @@ En fase 2.2, soltar salto antes del ápice acorta el ascenso. Mantener salto con
 
 Fase 2.3: mantener dirección contra una pared mientras se cae limita el descenso; pulsar salto en contacto aéreo impulsa hacia el lado opuesto. El mismo lado no puede repetir salto hasta suelo o salto de pared opuesta. Pared de prueba extendida; parámetros experimentales en player.ts.
 
+Fase 2.4: modo `?mode=descent` con pozo diagnóstico de 160 × 960 px, cámara vertical acotada y zona muerta. Movimiento conserva el sandbox de 160 × 160. Sin arte ni cambios de físicas; parámetros en src/config/descentSandbox.ts. Disponible tras CI y publicación.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.

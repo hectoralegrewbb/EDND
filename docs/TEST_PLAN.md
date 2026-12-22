@@ -63,6 +63,10 @@ Unit: salto corto, press/release en un paso, coyote en pasos 1 y 6, expiración 
 
 Unit: slide solo hacia pared y descendiendo, límite restaurado al soltar, salto en ambos sentidos, bloqueo de seis pasos, no repetición del mismo lado, prioridad de salto normal, corte y validación. E2E: contacto con pared real, caída limitada y lanzamiento opuesto al input. Regresión completa de 130 pruebas. Pendiente prueba manual Android/gamepad y ajuste de sensación.
 
+## Vertical Camera 2.4
+
+Unit: zona muerta, seguimiento bidireccional, límites, reset, snapshots e inputs inválidos. Integración: misma trayectoria de cámara con entradas programadas a 30/60/120 FPS y pausa. E2E: descenso entre plataformas, posición relativa y scroll, rotación durante pausa, resolución interna constante y modo movement independiente. Regresión de 140 pruebas. Pendiente recorrido físico en Android/gamepad y ajuste de composición.
+
 ### Wall Mechanics 2.3.1
 
 Unit: contacto perdido, expiración, reset y bloqueo del mismo lado durante tolerancia. E2E: dos punteros sintéticos, liberar dirección y esperar pérdida de contacto antes del nuevo salto; verificar impulso opuesto y aterrizaje. Prueba física pendiente.

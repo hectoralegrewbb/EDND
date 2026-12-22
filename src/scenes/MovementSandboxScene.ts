@@ -4,12 +4,13 @@ import type { GameRuntime } from '../core';
 import { ArcadeBodyAdapter, PlayerController } from '../modules/player';
 import type { PlayerConfig, PlayerSnapshot } from '../modules/player';
 import { movementSandboxConfig } from '../config/movementSandbox';
+import type { MovementSandboxLayout } from '../config/movementSandbox';
+import { CameraController } from '../modules/camera';
+import type { CameraSnapshot } from '../modules/camera';
 
 export class MovementSandboxScene extends Phaser.Scene {
-  private readonly clock = new FixedStepClock(
-    movementSandboxConfig.physicsHz,
-    movementSandboxConfig.maxSteps,
-  );
+  private readonly clock: FixedStepClock;
+  private cameraController: CameraController | undefined;
   private player: PlayerController | undefined;
   private adapter: ArcadeBodyAdapter | undefined;
   private ticks = 0;
@@ -19,13 +20,18 @@ export class MovementSandboxScene extends Phaser.Scene {
     private readonly config: PlayerConfig,
     private readonly onReady: () => void,
     private readonly onFrame: (snapshot: PlayerSnapshot, ticks: number) => void,
+    private readonly layout: MovementSandboxLayout = movementSandboxConfig,
+    private readonly onCamera?: (snapshot: CameraSnapshot) => void,
   ) {
     super({ key: 'MovementSandbox' });
+    this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
   }
 
   create(): void {
-    const { logicalSize, solids, spawn } = movementSandboxConfig;
-    const { width, height } = logicalSize;
+    const { logicalSize, solids, spawn, camera } = this.layout;
+    const { width, height } = this.layout.worldSize ?? logicalSize;
+    this.cameraController = camera ? new CameraController(camera, spawn.y) : undefined;
+    if (camera) this.cameras.main.setBounds(0, 0, width, height);
     this.physics.world.setBounds(0, 0, width, height);
     const grid = this.add.graphics();
     grid.fillStyle(0x454c66, 0.35);
@@ -59,8 +65,17 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.clock.reset();
     this.events.once('shutdown', this.release, this);
     this.events.once('destroy', this.release, this);
-    this.onFrame(this.player.getSnapshot(), this.ticks);
+    const initial = this.player.getSnapshot();
+    this.presentCamera(initial.y);
+    this.onFrame(initial, this.ticks);
     this.onReady();
+  }
+
+  private presentCamera(targetY: number): void {
+    const snapshot = this.cameraController?.update(targetY);
+    if (!snapshot) return;
+    this.cameras.main.setScroll(0, snapshot.scrollY);
+    this.onCamera?.(snapshot);
   }
 
   resetClock(): void {
@@ -74,6 +89,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.player?.dispose();
     this.player = undefined;
     this.adapter = undefined;
+    this.cameraController = undefined;
   }
 
   update(_time: number, delta: number): void {
@@ -83,10 +99,11 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.clock.advance(delta, () => {
       const input = this.runtime.samplePhysicsInput();
       if (!input) return false;
-      player.update(input, 1000 / movementSandboxConfig.physicsHz);
+      player.update(input, 1000 / this.layout.physicsHz);
       adapter.prepareStep();
       this.physics.world.singleStep();
       const snapshot = player.syncContacts();
+      this.presentCamera(snapshot.y);
       this.ticks += 1;
       this.onFrame(snapshot, this.ticks);
       return true;
