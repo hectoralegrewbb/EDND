@@ -1,0 +1,39 @@
+# Game Design Document (GDD) v0.1
+
+## Confirmado
+
+EDND es un plataformas 2D de descenso vertical. El protagonista salta al pozo (salto de fe) en busca de algo preciado. Al final encuentra a su gato perdido. Siete niveles, tres secciones por nivel (21 en total). Arte pixel art retro inspirado en NES/GBA y música chiptune, electro y frenética. Menú inicial: Start, Options, FAQ.
+
+## Niveles
+
+| Nivel | Entorno y amenazas confirmadas |
+| --- | --- |
+| 1 | Brotes de árboles, gusanos, larvas e insectos pequeños (posibles enemigos). |
+| 2 | Menos luz natural; insectos agresivos. |
+| 3 | Sin luz natural; enemigos bioluminiscentes, luciérnagas aliadas, larvas y babosas luminosas. |
+| 4 | Vapores y gases desde paredes y pisos, más pinchos, enemigos acorazados y pesados. |
+| 5 | Calor, lava, chispas y llamas; caracoles blindados y enemigos de fuego. |
+| 6 | Ruinas de civilización antigua, insectos muertos, enemigos etéreos; predominan fuego y lava. |
+| 7 | Lava y fuego azules, mayor calor, dragones y criaturas extrañas. |
+
+Prólogo y reencuentro final no cuentan como niveles adicionales.
+
+## Movimiento y combate confirmados
+
+- Movimiento horizontal y salto simple, sin doble salto.
+- Coyote time, wall slide, wall jump y jump sustain.
+- Ataque principal: pisar enemigos (stomp).
+- Tres corazones iniciales y máximo de ocho.
+- Misma lógica de control en teclado, gamepad y multitouch.
+
+## Propuestas pendientes de aprobación
+
+- Secciones con introducción, dominio y clímax; alternar jefes con desafíos ambientales.
+- Jump buffer, rebote tras stomp, dive/ground pound, ausencia de daño por caída.
+- Un corazón por golpe normal, invulnerabilidad temporal, cinco mejoras de capacidad de vida, checkpoints al inicio de sección.
+- Cámara con anticipación vertical, exploración local ascendente, nombres provisionales de biomas.
+- Parámetros iniciales experimentales: velocidad 120 px/s, gravedad 900 px/s², impulso 260 px/s, coyote 100 ms, buffer 120 ms, caída máxima 320 px/s. No son valores finales.
+- Ritmo musical tentativo por nivel: 110, 125, 140, 150, 165, 150 y 180 BPM; capas dinámicas y resolución musical tranquila al final.
+- Duración de niveles, jefes, dificultad, identidad del protagonista, comportamiento de cada enemigo, muerte y recuperación de partida por definir.
+
+La estética final, resolución lógica y controles específicos se registran en [DESIGN_SYSTEM](DESIGN_SYSTEM.md). No implementar propuestas como requisitos sin aprobación.

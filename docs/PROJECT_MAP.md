@@ -1,0 +1,72 @@
+# Mapa de módulos v0.1
+
+Estado: arquitectura objetivo, no hay módulos implementados. Los nombres de contratos son propuestas a concretar antes de escribir código.
+
+## Estructura objetivo
+
+```text
+EDND/
+  docs/
+  public/assets/
+    sprites/
+    tilesets/
+    audio/
+    maps/
+    fonts/
+  src/
+    main.ts
+    core/
+    config/
+    scenes/
+    modules/
+      player/
+      input/
+      camera/
+      combat/
+      enemies/
+      world/
+      hazards/
+      progression/
+      audio/
+      storage/
+      ui/
+      viewport/
+    platform/
+    styles/
+  tests/
+    unit/
+    integration/
+    e2e/
+  .github/workflows/
+  index.html
+  package.json
+  package-lock.json
+  tsconfig.json
+  vite.config.ts
+```
+
+Crear directorios solo al introducir responsabilidades reales. Cada módulo expone index.ts; sus archivos internos no forman parte de su API. Los contratos comunes mínimos se ubican en core o en la API que los posee, evitando dependencias circulares.
+
+| Módulo | Responsabilidad | API conceptual | Consume |
+| --- | --- | --- | --- |
+| core/config | Composición, ciclo de vida y configuración tipada | Bootstrap, configuración | APIs públicas, plataforma |
+| input | Unificar acciones y estados | InputSnapshot, reset, sample | Adaptadores de teclado, touch, gamepad |
+| player | Movimiento, estados, habilidades | update, reset, snapshot | InputSnapshot, consultas de colisión |
+| camera | Seguimiento y anticipación | update, reset | Estado de jugador, viewport, límites de mundo |
+| combat | Salud, daño, stomp | aplicar daño, consultar salud | Contratos de contacto y entidades |
+| enemies | IA y entidades hostiles | spawn, update, dispose | Consultas de mundo, objetivo |
+| world | Mapas, secciones y colisiones | load, unload, query | Datos de nivel, recursos |
+| hazards | Peligros ambientales | update, contactos | Datos de mundo |
+| progression | Progreso y checkpoints | snapshot, restore | Eventos de sección y salud |
+| audio | Música y efectos | play, pause, volume | Eventos y opciones |
+| storage | Persistencia versionada | load, save, clear | Adaptador de almacenamiento |
+| ui | Menú, HUD, feedback y touch visual | render, actions | Snapshots de estado, viewport |
+| viewport | Layout, orientación, escalado | metrics, subscribe | Adaptador de pantalla |
+| platform | Particularidades de host | lifecycle, storage, display | APIs del host |
+| scenes | Orquestar módulos por escena | Ciclo Phaser | APIs públicas |
+
+## Dependencias
+
+Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.
+
+Los módulos liberan listeners, timers, colliders y recursos propios al salir de escena. Documentar API, entradas, salidas, consumidores, errores y pruebas antes de implementar cada módulo. No cambiar firmas sin autorización.

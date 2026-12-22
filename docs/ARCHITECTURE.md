@@ -1,0 +1,40 @@
+# Arquitectura v0.1
+
+## Decisiones confirmadas
+
+- Phaser + TypeScript + Vite, web-first, una base de código para Android, web y PC.
+- Diseño adaptable desde 320 px CSS, orientación vertical y horizontal, teclado, multitouch y gamepad.
+- Separación estricta de lógica de juego, presentación y plataforma. Sin backend ni autenticación para la primera fase.
+- TypeScript estricto, configuración centralizada, módulos autocontenidos con APIs públicas y composición por escenas.
+
+## Stack de implementación propuesto
+
+Phaser 4.x, Arcade Physics, Node.js 24 LTS, npm, Vitest, Playwright, ESLint, Prettier, Tiled y GitHub Actions. Verificar compatibilidad real antes de instalar, fijar versiones y versionar package-lock.json. No se han instalado dependencias. No incorporar telemetría por defecto.
+
+## Escenas y flujo
+
+BootScene → PreloadScene → MainMenuScene → GameScene. Options y FAQ desde menú; HUDScene y PauseScene se componen con gameplay; ResultScene para resultados. Una GameScene parametrizada por nivel/sección, no 21 escenas duplicadas. Mapas y configuración de enemigos/peligros definidos como datos y validados al cargar. Contratos y claves definitivas antes de implementar.
+
+## Simulación
+
+Objetivo: física a 60 Hz y render a 60 FPS cuando el equipo lo permita; definir orden de actualización (input, simulación, resolución de contactos, estado y presentación) sin ejecutar la física dos veces. Arcade Physics maneja colisiones; las unidades de movimiento no dependen del tamaño del canvas ni del refresco de pantalla. Validar que 30, 60 y 120 Hz no cambien sustancialmente el comportamiento. Limitar recuperación de pasos y pausar al quedar en segundo plano. No prometer determinismo bit a bit.
+
+## Viewport y plataformas
+
+- Coordenadas del mundo y área visible de gameplay consistentes; no cambiar distancias, velocidad, hitboxes ni dificultad al redimensionar.
+- Scale Manager de Phaser: escalado proporcional y centrado; integer scaling cuando sea viable, fallback fraccional. Sin estirar sprites. Resolución lógica propuesta 240 × 240, pendiente.
+- Contenedor con 100dvh y fallback, safe areas y reacción a resize/orientationchange; comprobar DPR y evitar aumentar innecesariamente la resolución interna. HUD y controles adaptables en espacio libre o sin ocultar peligros. Preservar partida y cámara al rotar.
+- Input por acciones abstractas (held, pressed, released), estado independiente por fuente y pointer id; liberación al perder foco, pointercancel, desconectar gamepad y suspender aplicación. Admitir dirección + salto simultáneo.
+- Web: build Vite servida por HTTPS, rutas de assets compatibles con base path. Android: navegador y posible empaquetado Capacitor (APK/AAB); PC: navegador y posible Electron. Capacitor, Electron y PWA/offline requieren aprobación específica antes de integrarlos. Aislar adaptadores de host; no introducir dependencias nativas en módulos de gameplay.
+
+## Recursos, rendimiento y ciclo de vida
+
+Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.
+
+## Persistencia
+
+Solo storage accede al adaptador local; datos versionados, validados y recuperables. Sin sincronización entre dispositivos. Ver [SECURITY](SECURITY.md).
+
+## Flujo de cambios
+
+Plan con archivos, APIs, consumidores, riesgos y pruebas; aprobación previa si afecta varios módulos o despliegue. Implementar únicamente alcance autorizado; ejecutar pruebas y registrar resultados y deuda pendiente. Sin refactors oportunistas.

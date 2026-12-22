@@ -1,0 +1,44 @@
+# Plan de pruebas v0.1
+
+Todos los casos de ejecución están pendientes: todavía no existe una build. Pruebas documentales: consistencia de rutas, responsabilidades, requisitos y decisiones pendientes.
+
+## Estrategia
+
+Vitest para lógica pura y contratos; integración de escenas y físicas en navegador; Playwright para flujos, viewports y navegadores. Pruebas manuales en Android físico, PC, táctil y gamepad. Probar Chromium y Firefox de escritorio y Chrome Android; evaluar otros navegadores y WebView nativo si se aprueba. No confundir emulación con validación de GPU o latencia real.
+
+## Matriz responsive (px CSS)
+
+| Viewport | Caso |
+| --- | --- |
+| 320×568 | Móvil pequeño |
+| 360×800 | Android portrait |
+| 800×360 | Android landscape |
+| 768×1024 | Tablet portrait |
+| 1024×768 | Tablet landscape |
+| 1366×768 | Notebook |
+| 1920×1080 | PC FHD |
+| 2560×1440 | PC QHD |
+
+Para cada tamaño: menú y HUD visibles, sin clipping ni scroll involuntario, proporción correcta, controles accesibles, safe areas, mismos límites de cámara jugable. Redimensionar y rotar durante salto y pausa sin reiniciar o alterar progreso. Verificar diferentes DPR y tamaños de texto.
+
+## Casos funcionales
+
+| Caso | Aceptación |
+| --- | --- |
+| Input | Teclado/gamepad/touch emiten las mismas acciones; mantener dirección + salto simultáneo; pointercancel y pérdida de foco limpian estado. |
+| Salto | Salto simple, sin doble salto; coyote funciona dentro de ventana y falla fuera; mantener salto aumenta altura según configuración. |
+| Pared | Wall slide limita descenso; wall jump separa del muro; contacto y dirección coherentes. |
+| Stomp | Contacto desde arriba con enemigo vulnerable aplica ataque; colisión lateral no cuenta como stomp. |
+| Vida | Inicio en tres; capacidad nunca excede ocho; daño y recuperación según diseño aprobado. |
+| Cámara | Anticipa peligros inferiores; resize no cambia dificultad ni causa muerte injusta. |
+| Niveles | Siete niveles, tres secciones cada uno, transición sin duplicar entidades/listeners. |
+| Menú | Start, Options y FAQ navegables; pausa/reanudación y errores recuperables. |
+| Ciclo de vida | Minimizar y volver sin saltos fantasma, audio descontrolado o acumulación de física. |
+| Storage | Datos inválidos, ausentes, cuota excedida y versión desconocida manejados sin crash; borrado explícito. |
+| Offline | Solo obligatorio si se aprueba PWA/offline: carga de versión cacheada, progreso local y actualización coherente. |
+
+Casos de jump buffer, ground pound, checkpoints y mejoras detalladas dependen de aprobación del GDD.
+
+## Rendimiento y release
+
+Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.
