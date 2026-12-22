@@ -5,3 +5,4 @@ export type {
   RuntimePresentation,
   SandboxConfig,
 } from './RuntimeTypes';
+export { FixedStepClock } from './FixedStepClock';

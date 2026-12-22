@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Movement Sandbox / Player Controller 2.1
+
+- Nuevo PlayerController desacoplado de Phaser mediante PlayerBody y ArcadeBodyAdapter; parámetros GDD experimentales, salto simple, sólidos estáticos y contactos.
+- FixedStepClock y samplePhysicsInput aditivo; Arcade manual 60 Hz, máximo cuatro pasos, limpieza de acumulación en lifecycle. Modo ?mode=movement independiente, integración default preservada.
+- Unit, integración de reloj y E2E de caída, salto, pared, techo y pausa. Pendiente CI, pruebas de trayectoria completa a distintas tasas de render, Android/gamepad físicos y publicación. No se añaden dependencias, persistencia, coyote, wall slide/jump ni arte final.
+
+
 ## 2026-12-22 — Demo web de desarrollo 1.5
 
 - Integration Sandbox 1.4: CI 51083385679 aprobado (43 unit/integración, 50 E2E, cero vulnerabilidades npm); PR #5 integrado en main (7d3d72e74967e622ef17aa1a589fa2552c0467c1).

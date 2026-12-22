@@ -1,4 +1,7 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
+import { movementSandboxConfig } from './config/movementSandbox';
+import { playerConfig } from './config/player';
+import type { PlayerSnapshot } from './modules/player';
 import { sandboxConfig } from './config/sandbox';
 import { GameRuntime } from './core';
 import type { RuntimeFrame } from './core';
@@ -78,6 +81,23 @@ function renderFrame(frame: RuntimeFrame): void {
   if (markerElement.textContent !== text) markerElement.textContent = text;
 }
 
+function renderPlayer(snapshot: PlayerSnapshot, ticks: number): void {
+  ticksElement.textContent = String(ticks);
+  markerElement.dataset.x = String(snapshot.x);
+  markerElement.dataset.y = String(snapshot.y);
+  markerElement.dataset.vx = String(snapshot.velocityX);
+  markerElement.dataset.vy = String(snapshot.velocityY);
+  markerElement.dataset.grounded = String(snapshot.grounded);
+  markerElement.dataset.left = String(snapshot.touchingLeft);
+  markerElement.dataset.right = String(snapshot.touchingRight);
+  markerElement.dataset.ceiling = String(snapshot.touchingCeiling);
+  if (snapshot.touchingCeiling) markerElement.dataset.ceilingHit = 'true';
+  markerElement.dataset.state = snapshot.state;
+  markerElement.dataset.jump = String(snapshot.state === 'jumping');
+  markerElement.textContent =
+    `X ${snapshot.x.toFixed(1)} · Y ${snapshot.y.toFixed(1)} · ${snapshot.state}`;
+}
+
 function fail(): void {
   statusElement.dataset.state = 'error';
   statusElement.textContent = 'No se pudo iniciar el motor gráfico.';
@@ -137,7 +157,11 @@ async function bootstrap(): Promise<void> {
     const { IntegrationSandboxScene } = await import('./scenes/IntegrationSandboxScene');
     if (disposed) return;
 
-    const viewport = new ViewportManager(viewportConfig, createBrowserViewportSource(gameParent));
+    const movement = new URLSearchParams(window.location.search).get('mode') === 'movement';
+    const displayConfig = movement
+      ? { ...viewportConfig, logicalSize: movementSandboxConfig.logicalSize }
+      : viewportConfig;
+    const viewport = new ViewportManager(displayConfig, createBrowserViewportSource(gameParent));
     disposeViewport = () => viewport.dispose();
     const initialMetrics = viewport.getMetrics();
     applyViewport(initialMetrics);
@@ -171,7 +195,9 @@ async function bootstrap(): Promise<void> {
       lifecycleStatus.textContent = labels[snapshot.state];
     }
 
+    let resetMovementClock: (() => void) | undefined;
     function applyLifecycle(snapshot: LifecycleSnapshot): void {
+      resetMovementClock?.();
       if (snapshot.state === 'running') {
         if (game.isPaused) {
           game.loop.resetDelta();
@@ -204,19 +230,32 @@ async function bootstrap(): Promise<void> {
     );
     disposeRuntime = () => runtime.dispose();
 
-    const scene = new IntegrationSandboxScene(
-      runtime,
-      initialMetrics.logicalSize,
-      sandboxConfig,
-      () => {
-        if (disposed) return;
-        statusElement.dataset.state = 'ready';
-        statusElement.textContent = 'Motor gráfico listo · prueba técnica';
-        window.clearTimeout(timeout);
-        runtime.start();
-      },
-      renderFrame,
-    );
+    const onReady = () => {
+      if (disposed) return;
+      statusElement.dataset.state = 'ready';
+      statusElement.textContent = movement
+        ? 'Movement Sandbox · físicas de prueba'
+        : 'Motor gráfico listo · prueba técnica';
+      window.clearTimeout(timeout);
+      runtime.start();
+    };
+
+    let scene: import('phaser').Scene;
+    if (movement) {
+      const { MovementSandboxScene } = await import('./scenes/MovementSandboxScene');
+      if (disposed) return;
+      const movementScene = new MovementSandboxScene(runtime, playerConfig, onReady, renderPlayer);
+      resetMovementClock = () => movementScene.resetClock();
+      scene = movementScene;
+    } else {
+      scene = new IntegrationSandboxScene(
+        runtime,
+        initialMetrics.logicalSize,
+        sandboxConfig,
+        onReady,
+        renderFrame,
+      );
+    }
 
     const game = new Phaser.Game({
       type: Phaser.AUTO,
@@ -229,6 +268,19 @@ async function bootstrap(): Promise<void> {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
+      ...(movement
+        ? {
+            physics: {
+              default: 'arcade',
+              arcade: {
+                gravity: { x: 0, y: 0 },
+                fps: movementSandboxConfig.physicsHz,
+                fixedStep: true,
+                customUpdate: true,
+              },
+            },
+          }
+        : {}),
       scene,
     });
     destroyGame = () => game.destroy(true);

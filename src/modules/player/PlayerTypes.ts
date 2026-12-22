@@ -1,0 +1,37 @@
+export interface PlayerConfig {
+  readonly moveSpeed: number;
+  readonly gravity: number;
+  readonly jumpSpeed: number;
+  readonly maxFallSpeed: number;
+  readonly bodyWidth: number;
+  readonly bodyHeight: number;
+}
+
+export type PlayerState = 'idle' | 'running' | 'jumping' | 'falling';
+
+export interface PlayerPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface BodySnapshot extends PlayerPosition {
+  readonly velocityX: number;
+  readonly velocityY: number;
+  readonly grounded: boolean;
+  readonly touchingLeft: boolean;
+  readonly touchingRight: boolean;
+  readonly touchingCeiling: boolean;
+}
+
+export interface PlayerSnapshot extends BodySnapshot {
+  readonly facing: -1 | 1;
+  readonly state: PlayerState;
+}
+
+export interface PlayerBody {
+  read(): BodySnapshot;
+  setVelocityX(value: number): void;
+  setVelocityY(value: number): void;
+  reset(position: PlayerPosition): void;
+  dispose(): void;
+}

@@ -51,6 +51,10 @@ Unit: estados, bloqueos independientes, confirmación explícita, pausa manual p
 
 Unit: muestreo único, bloqueo de input y limpieza de suscripciones. Integración: módulos reales con fuentes inyectables, gamepad simulado, resize/DPR, suspensión y delta acotado. E2E: marcador responde a teclado y dos punteros; resize, pausa y reanudación conservan coordenadas. Ejecutar regresión completa de 76 casos previos. Manual: PC, Android real, gamepad real, BFCache real. No hay todavía físicas a validar.
 
+## Movement 2.1
+
+Unit: decisiones de salto, dirección, snapshots y validación. Integración: reloj 30/60/120 Hz, límite de recuperación y reset. E2E en modo movement: gravedad y aterrizaje, salto simple, pared, techo, pausa y rotación. Pendiente ampliar trayectoria física real a tasas controladas, caída terminal prolongada, multitouch y pruebas hardware. Regresión del modo integración sin alterar sus pruebas.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

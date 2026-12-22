@@ -104,6 +104,15 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/scenes/IntegrationSandboxScene.ts: presentación Phaser y callbacks de arranque/update, sin físicas.
 - src/main.ts: composición, DOM y ownership del motor/módulos; GameRuntime libera suscripciones, bootstrap dispone dependencias. Los tres módulos existentes no cambian.
 
+### Player Controller (fase 2.1)
+
+- src/modules/player/index.ts: API pública, PlayerController, PlayerBody, PlayerSnapshot, PlayerConfig, ArcadeBodyAdapter.
+- PlayerController.ts: decisiones y estado; consume InputSnapshot por API pública y puerto PlayerBody.
+- adapters/ArcadeBodyAdapter.ts: encapsula el cuerpo Arcade; la escena crea sólidos y collider.
+- src/core/FixedStepClock.ts: acumulador acotado; GameRuntime agrega samplePhysicsInput sin cambiar update existente.
+- src/config/player.ts y movementSandbox.ts: parámetros experimentales y geometría de prueba.
+- src/scenes/MovementSandboxScene.ts: composición y presentación física; bootstrap selecciona modo explícito.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.
