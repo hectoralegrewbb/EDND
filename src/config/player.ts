@@ -16,5 +16,7 @@ export const playerConfig: PlayerConfig = {
     jumpSpeedY: 260,
     lockMs: 100,
     contactGraceMs: 100,
+    gripDurationMs: 1200,
+    jumpCostMs: 200,
   },
 };

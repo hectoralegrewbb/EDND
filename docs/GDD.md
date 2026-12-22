@@ -22,6 +22,7 @@ Prólogo y reencuentro final no cuentan como niveles adicionales.
 
 - Movimiento horizontal y salto simple, sin doble salto.
 - Coyote time, wall slide, wall jump y jump sustain.
+- Wall jump repetible incluso en la misma pared; agarre de duración limitada, fatiga y caída al agotarse. Presupuesto compartido sin recuperación aérea. Valores experimentales: 1200 ms de agarre y coste de 200 ms por salto de pared.
 - Ataque principal: pisar enemigos (stomp).
 - Tres corazones iniciales y máximo de ocho.
 - Misma lógica de control en teclado, gamepad y multitouch.

@@ -4,6 +4,8 @@ export interface WallConfig {
   readonly jumpSpeedY: number;
   readonly lockMs: number;
   readonly contactGraceMs?: number;
+  readonly gripDurationMs?: number;
+  readonly jumpCostMs?: number;
 }
 
 export interface PlayerConfig {
@@ -39,6 +41,7 @@ export interface PlayerSnapshot extends BodySnapshot {
   readonly state: PlayerState;
   readonly wallSliding?: boolean;
   readonly wallJumping?: boolean;
+  readonly wallGripRemainingMs?: number;
 }
 
 export interface PlayerBody {

@@ -77,6 +77,10 @@ CameraController puro en modules/camera calcula scrollY a partir del centro del 
 
 WallController recuerda el último lado de contacto durante 100 ms de simulación al perderlo sin aterrizar. Solo habilita el flanco de wall jump, no el slide; se consume al lanzar y se limpia al aterrizar o resetear. El bloqueo del mismo lado continúa vigente. Configuración opcional contactGraceMs, sin cambios de velocidad, duración del bloqueo, input ni adaptador. Prueba de regresión con dos punteros sintéticos y pérdida real de contacto.
 
+### Ajuste 2.3.2: resistencia de agarre
+
+Sustituye el bloqueo por lado de 2.3. WallController posee presupuesto compartido de 1200 ms; cada tick de slide consume su duración y cada wall jump consume 200 ms. Permite repetir en el mismo lado tras bloqueo direccional y contacto actual o tolerancia. Sin recarga por cambio de pared, salto, pausa ni separación; aterrizaje y reset restauran presupuesto. Agotamiento retira límite de caída y bloquea nuevos wall jumps; no cancela impulso ya aplicado. PlayerSnapshot añade wallGripRemainingMs opcional; main presenta diagnóstico en RAM, sin persistir. Configuración opcional gripDurationMs/jumpCostMs positiva, coste no mayor al presupuesto.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Wall Mechanics 2.3.2 / Grip
+
+- Vertical Camera 2.4 integrado (a7c73ba), CI combinado 51128633494 aprobado; publicación separada.
+- Regla aprobada: repetir salto incluso en la misma pared, limitado por resistencia de agarre compartida. Presupuesto inicial 1200 ms, consumo por paso de slide y 200 ms por wall jump, sin recarga hasta aterrizar. Agotado: sin slide ni wall jump, caída normal. El impulso ya iniciado no se cancela.
+- Diagnóstico de resistencia restante en ambos sandboxes; unit y E2E de salto repetido, agotamiento, recuperación y tolerancia. CI pendiente, parámetros experimentales. Sin arte ni dependencias.
+
+
 ## 2026-12-22 — Wall Mechanics 2.3.1
 
 - Reporte de usuario: wall jump no responde. CI anterior aprobaba salto con dirección mantenida; no cubría pérdida de contacto al soltarla.

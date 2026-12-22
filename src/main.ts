@@ -97,11 +97,16 @@ function renderPlayer(snapshot: PlayerSnapshot, ticks: number): void {
   markerElement.dataset.state = snapshot.state;
   markerElement.dataset.wallSliding = String(snapshot.wallSliding ?? false);
   markerElement.dataset.wallJumping = String(snapshot.wallJumping ?? false);
+  if (snapshot.wallGripRemainingMs !== undefined) {
+    markerElement.dataset.wallGripMs = String(snapshot.wallGripRemainingMs);
+  }
   markerElement.dataset.jump = String(snapshot.state === 'jumping');
   const position = `X ${snapshot.x.toFixed(1)} · Y ${snapshot.y.toFixed(1)}`;
   const velocity = `VX ${snapshot.velocityX.toFixed(0)} · VY ${snapshot.velocityY.toFixed(0)}`;
   const state = snapshot.wallSliding ? 'wall slide' : snapshot.state;
-  markerElement.textContent = `${position} · ${velocity} · ${state}`;
+  const grip = snapshot.wallGripRemainingMs;
+  const stamina = grip === undefined ? '' : ` · Agarre ${Math.ceil(grip)} ms`;
+  markerElement.textContent = `${position} · ${velocity} · ${state}${stamina}`;
   const previousMax = Number(markerElement.dataset.maxFallVy ?? 0);
   markerElement.dataset.maxFallVy = String(Math.max(previousMax, snapshot.velocityY));
 }
@@ -261,7 +266,7 @@ async function bootstrap(): Promise<void> {
       statusElement.textContent = descent
         ? 'Descent Sandbox · cámara vertical'
         : movement
-          ? 'Movement Sandbox 2.3.1 · físicas de prueba'
+          ? 'Movement Sandbox 2.3.2 · resistencia de agarre'
           : 'Motor gráfico listo · prueba técnica';
       window.clearTimeout(timeout);
       runtime.start();
