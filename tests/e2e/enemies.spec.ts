@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('stomps a moving target, patrols within ledge bounds and freezes on pause', async ({ page }) => {
+test('moving stomp, patrol bounds and pause', async ({ page }) => {
   await page.goto('/?mode=enemies');
   const marker = page.locator('#marker-state');
   const panel = page.locator('#lifecycle-panel');
