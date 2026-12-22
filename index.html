@@ -30,7 +30,11 @@
         <p id="input-state" data-move-x="0">Controles en espera</p>
         <p id="marker-state" data-x="0" data-y="0" data-jump="false">Marcador en espera</p>
         <p id="viewport-state">Viewport en espera</p>
-        <p><a href="?mode=movement">Movimiento</a> · <a href="./">Integración</a></p>
+        <p id="camera-state" hidden></p>
+        <p>
+          <a href="?mode=descent">Descenso</a> · <a href="?mode=movement">Movimiento</a> ·
+          <a href="./">Integración</a>
+        </p>
         <section id="lifecycle-panel" data-state="booting" aria-label="Ciclo de vida">
           <p id="lifecycle-state" role="status">Inicializando</p>
           <button id="resume-game" type="button" hidden disabled>Continuar</button>

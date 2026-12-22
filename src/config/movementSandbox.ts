@@ -1,3 +1,4 @@
+import type { VerticalCameraConfig } from '../modules/camera';
 import type { Size } from '../modules/viewport';
 import type { PlayerPosition } from '../modules/player';
 
@@ -6,6 +7,16 @@ export interface SolidRect {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+export interface MovementSandboxLayout {
+  readonly logicalSize: Size;
+  readonly worldSize?: Size;
+  readonly spawn: PlayerPosition;
+  readonly physicsHz: number;
+  readonly maxSteps: number;
+  readonly solids: readonly SolidRect[];
+  readonly camera?: VerticalCameraConfig;
 }
 
 export const movementSandboxConfig = {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Movement Sandbox / Vertical Camera 2.4
+
+- Wall Mechanics 2.3 integrado (43945d5), CI 51116875742 aprobado (65 unit/integración, 75 E2E, cero vulnerabilidades); publicación separada en main.
+- CameraController independiente, zona muerta 40–72 px, límites y seguimiento bidireccional por tick. Nuevo layout descent de 160 × 960 con viewport lógico 160 × 160, conserva otros modos y APIs.
+- Pruebas de límites, seguimiento, reloj 30/60/120 FPS, pausa, resize y descenso real de plataforma. CI pendiente; sin arte, cambios de físicas, dependencias ni persistencia.
+
+
 ## 2026-12-22 — Movement Sandbox / Wall Mechanics 2.3
 
 - Jump System 2.2: PR #7 integrado (2a7f17d), CI 51115543877 aprobado (60 unit/integración, 70 E2E, cero vulnerabilidades).
