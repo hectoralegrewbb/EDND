@@ -91,6 +91,10 @@ Unit: inversión, límites, reset, pausa, configuración inválida y stomp relat
 
 Unit: contacto estricto, peligro permanente, fronteras temporales a 60 Hz, pausa, reset y validación. E2E: daño de pinchos, aviso seguro de vapor, daño durante actividad y reposo sin daño, pausa de temporizador. Regresión de modos anteriores. Pendiente balance y hardware real.
 
+## Vertical Slice 4.1
+
+Unit: salida con solape estricto, jugador vivo y grounded, prioridad de muerte, resultado terminal, reset y validación. E2E: caída inicial con stomp, descenso por cuatro huecos, cámara en límite inferior, llegada, bloqueo de input/ticks y reinicio. Regresión de sandboxes. Pruebas manuales pendientes: ruta alternativa, wall jump, daño y ritmo en hardware real.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

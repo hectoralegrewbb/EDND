@@ -158,6 +158,12 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/config/hazardSandbox.ts: pinchos estáticos y vapor temporizado.
 - MovementSandboxScene compone hazards y health por APIs públicas, sin modificar player, viewport o lifecycle. main presenta fases.
 
+### Vertical Slice técnico (fase 4.1)
+
+- src/modules/progression/index.ts: GoalController, GoalRect y RunSnapshot. Regla pura de llegada y resultado terminal.
+- src/config/verticalSlice.ts: datos del recorrido integrado; no define un nivel de producción.
+- MovementSandboxScene compone APIs públicas y resuelve objetivo después de daño; main presenta resultado y reinicio.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

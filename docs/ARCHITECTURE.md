@@ -97,6 +97,10 @@ Módulo enemies puro con PatrolController y snapshots inmutables. Patrulla horiz
 
 HazardController puro en modules/hazards, rectángulos validados y snapshots inmutables. Peligro estático siempre activo; temporizado alterna aviso, actividad y reposo por tiempo de simulación. Solo contacto con fase activa causa daño. La escena presenta estados con geometría provisional y combina daños simultáneos por máximo, una llamada a HealthController por tick, compartiendo invulnerabilidad. Modo hazards aislado: pinchos y vapor con ciclos experimentales 2000/800/1200 ms. Pausa y muerte congelan fases; reset y recarga restauran estado. No hay persistencia, arte, lava definitiva ni lógica de producción de niveles.
 
+## Fase 4.1: Vertical Slice técnico
+
+Modo slice reúne movimiento, agarre, cámara, stomp, patrullas, salud y hazards en un recorrido diagnóstico de 160 × 640 px con cinco plataformas, tres enemigos y dos peligros. No es el diseño definitivo de nivel 1. GoalController puro en progression valida llegada con vida, suelo y solape con salida; daño fatal tiene prioridad. Resultado terminal inmutable; la escena detiene pasos y bootstrap bloquea input y Continuar, con recarga explícita para repetir. Datos de sesión en RAM; sin checkpoints, guardado, arte, menú de producción ni nuevas dependencias. Los sandboxes previos se conservan.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.

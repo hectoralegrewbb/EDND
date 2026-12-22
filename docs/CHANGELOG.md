@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Vertical Slice técnico 4.1
+
+- Salud y patrullas integrados conjuntamente mediante #14 (918c9bd), CI 51145909820: 100 unit/integración, 115 E2E, cero vulnerabilidades.
+- Modo slice: recorrido de 160 × 640, cinco plataformas, tres patrullas, pinchos, vapor y salida. Cámara, agarre, stomp y salud existentes.
+- GoalController y resultados terminales con reinicio explícito, sin persistencia ni arte. CI pendiente; depende de #15 hazards.
+
+
 ## 2026-12-22 — Environmental Hazards 3.4
 
 - Módulo hazards independiente: peligros estáticos y temporizados con aviso, actividad y reposo, daño por contacto activo.
