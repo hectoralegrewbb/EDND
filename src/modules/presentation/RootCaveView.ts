@@ -6,6 +6,13 @@ import type { HealthSnapshot } from '../combat';
 import type { GoalRect } from '../progression';
 import { pixelFrames, pixelPalette } from './RootCavePixels';
 import type { PixelFrame } from './RootCavePixels';
+import {
+  ELIO_ATLAS_KEY,
+  ELIO_FRAME_HEIGHT,
+  ELIO_FRAME_WIDTH,
+  ROOT_CAVE_RENDER_SCALE,
+  selectElioFrame,
+} from './RootCaveAssets';
 
 interface CaveLayout {
   readonly width: number;
@@ -36,15 +43,36 @@ export class RootCaveView {
   private readonly terrain: Phaser.GameObjects.Graphics;
   private readonly actors: Phaser.GameObjects.Graphics;
   private readonly hud: Phaser.GameObjects.Graphics;
+  private readonly elio: Phaser.GameObjects.Image;
+  private readonly hearts: readonly Phaser.GameObjects.Image[];
+
+  static preload(scene: Phaser.Scene): void {
+    scene.load.spritesheet(
+      ELIO_ATLAS_KEY,
+      new URL('./assets/elio-atlas.png', import.meta.url).href,
+      { frameWidth: ELIO_FRAME_WIDTH, frameHeight: ELIO_FRAME_HEIGHT },
+    );
+  }
 
   constructor(
     scene: Phaser.Scene,
     layout: CaveLayout,
     private readonly config: PlayerConfig,
   ) {
-    this.terrain = scene.add.graphics().setDepth(-10);
-    this.actors = scene.add.graphics().setDepth(10);
-    this.hud = scene.add.graphics().setDepth(20).setScrollFactor(0);
+    if (!scene.textures.exists(ELIO_ATLAS_KEY)) throw new Error('Elio atlas was not loaded');
+    const scale = ROOT_CAVE_RENDER_SCALE;
+    this.terrain = scene.add.graphics().setDepth(-10).setScale(scale);
+    this.actors = scene.add.graphics().setDepth(10).setScale(scale);
+    this.hud = scene.add.graphics().setDepth(20).setScrollFactor(0).setScale(scale);
+    this.elio = scene.add.image(0, 0, ELIO_ATLAS_KEY, 0).setOrigin(0.5, 1).setDepth(11);
+    this.hearts = Array.from({ length: 8 }, (_, i) =>
+      scene.add
+        .image((6 + i * 9) * scale, 5 * scale, ELIO_ATLAS_KEY, 16)
+        .setOrigin(0)
+        .setScrollFactor(0)
+        .setDepth(21)
+        .setVisible(false),
+    );
     this.drawTerrain(layout);
   }
 
@@ -133,21 +161,14 @@ export class RootCaveView {
       const frame = Math.floor(ticks / 8) % 2 === 0 ? pixelFrames.larva1 : pixelFrames.larva2;
       paint(g, frame, enemy.x + enemy.width / 2 - 8, enemy.y, enemy.direction === -1);
     }
-    let frame: PixelFrame = pixelFrames.idle;
-    if (player.wallSliding) frame = pixelFrames.wall;
-    else if (player.wallJumping || player.state === 'jumping') frame = pixelFrames.jump;
-    else if (player.state === 'falling') frame = pixelFrames.fall;
-    else if (player.state === 'running') {
-      frame = Math.floor(ticks / 5) % 2 === 0 ? pixelFrames.run1 : pixelFrames.run2;
-    } else if (Math.floor(ticks / 24) % 2 === 1) {
-      frame = pixelFrames.idle2;
-    }
-    const x = player.x - 8;
-    const y = player.y + this.config.bodyHeight / 2 - 24;
-    const invulnerable = (health?.invulnerabilityRemainingMs ?? 0) > 0;
-    if (!invulnerable || Math.floor(ticks / 6) % 2 === 0) {
-      paint(g, frame, x, y, player.facing === -1);
-    }
+    const scale = ROOT_CAVE_RENDER_SCALE;
+    const x = Math.round(player.x * scale);
+    const y = Math.round((player.y + this.config.bodyHeight / 2) * scale);
+    this.elio
+      .setFrame(selectElioFrame(player, health, ticks))
+      .setPosition(x, y)
+      .setFlipX(player.wallSliding ? player.touchingLeft : player.facing === -1)
+      .setAlpha((health?.invulnerabilityRemainingMs ?? 0) > 0 ? 0.8 : 1);
     this.drawHud(player, health);
   }
 
@@ -156,28 +177,32 @@ export class RootCaveView {
     g.clear();
     g.fillStyle(0x10121c, 0.85);
     g.fillRect(3, 3, 154, 13);
-    if (health) {
-      for (let i = 0; i < health.maxHearts; i += 1) {
-        if (i < health.hearts) {
-          paint(g, pixelFrames.heart, 6 + i * 9, 5);
-        } else {
-          g.fillStyle(0x55374a);
-          g.fillRect(7 + i * 9, 6, 6, 5);
-        }
-      }
+    for (const [index, heart] of this.hearts.entries()) {
+      heart.setVisible(index < (health?.maxHearts ?? 0));
+      heart.setFrame(index < (health?.hearts ?? 0) ? 16 : 17);
     }
     const budget = this.config.wall?.gripDurationMs ?? 1200;
     const grip = player.wallGripRemainingMs ?? budget;
     const ratio = Math.max(0, Math.min(1, grip / budget));
-    g.fillStyle(0xa2acc1);
-    g.fillRect(91, 6, 62, 7);
     g.fillStyle(0x262033);
+    g.fillRect(90, 5, 64, 9);
+    g.fillStyle(0xffe1b3);
+    g.fillRect(91, 6, 62, 7);
+    g.fillStyle(0x55374a);
     g.fillRect(92, 7, 60, 5);
-    g.fillStyle(ratio < 0.25 ? 0xc65d52 : 0x91b34e);
-    g.fillRect(92, 7, Math.round(ratio * 60), 5);
+    for (let i = 0; i < 6; i += 1) {
+      const x = 93 + i * 10;
+      const fill = Math.max(0, Math.min(1, ratio * 6 - i));
+      g.fillStyle(0x795e69);
+      g.fillRect(x, 8, 8, 3);
+      g.fillStyle(ratio < 0.25 ? 0xc65d52 : 0xf5ad47);
+      g.fillRect(x, 8, Math.round(fill * 8), 3);
+    }
   }
 
   dispose(): void {
+    this.elio.destroy();
+    for (const heart of this.hearts) heart.destroy();
     this.terrain.destroy();
     this.actors.destroy();
     this.hud.destroy();
