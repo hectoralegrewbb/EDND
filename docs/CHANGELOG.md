@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Revisión de fidelidad artística A.2
+
+- Se reemplaza Elio y los corazones por atlas PNG transparente extraído de las láminas aprobadas. SHA-256 verificado, frames reales, sin redibujar el personaje.
+- Canvas artístico 320×320 con escala de presentación 2×, sin alterar mundo físico, cámara lógica, controles ni hitboxes. HUD segmentado.
+- Tests de integridad del atlas, selección de poses, carga real del recurso y regresión del recorrido. CI pendiente; fondo, terreno y enemigos aún provisionales. Revisión visual física pendiente.
+
+
 ## 2026-12-22 — Bioma 1 / primera presentación artística
 
 - Modo level1 con adaptación pixel art nativa de Elio, larvas, terreno de raíces, fondo, peligros, salida y HUD de vida/agarre. Frames y animaciones iniciales, no atlas final.

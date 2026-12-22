@@ -8,7 +8,7 @@ import type { MovementSandboxLayout } from '../config/movementSandbox';
 import { CameraController } from '../modules/camera';
 import type { CameraSnapshot } from '../modules/camera';
 import { HealthController, StompController } from '../modules/combat';
-import { RootCaveView } from '../modules/presentation';
+import { RootCaveView, ROOT_CAVE_RENDER_SCALE } from '../modules/presentation';
 import { GoalController } from '../modules/progression';
 import type { RunSnapshot } from '../modules/progression';
 import { HazardController } from '../modules/hazards';
@@ -50,11 +50,16 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
   }
 
+  preload(): void {
+    if (this.showRootCave) RootCaveView.preload(this);
+  }
+
   create(): void {
     const { logicalSize, solids, spawn, camera } = this.layout;
     const { width, height } = this.layout.worldSize ?? logicalSize;
     this.cameraController = camera ? new CameraController(camera, spawn.y) : undefined;
-    if (camera) this.cameras.main.setBounds(0, 0, width, height);
+    const scale = this.showRootCave ? ROOT_CAVE_RENDER_SCALE : 1;
+    if (camera) this.cameras.main.setBounds(0, 0, width * scale, height * scale);
     this.physics.world.setBounds(0, 0, width, height);
     if (this.showRootCave) {
       const layout = {
@@ -266,7 +271,8 @@ export class MovementSandboxScene extends Phaser.Scene {
   private presentCamera(targetY: number): void {
     const snapshot = this.cameraController?.update(targetY);
     if (!snapshot) return;
-    this.cameras.main.setScroll(0, snapshot.scrollY);
+    const scale = this.showRootCave ? ROOT_CAVE_RENDER_SCALE : 1;
+    this.cameras.main.setScroll(0, snapshot.scrollY * scale);
     this.onCamera?.(snapshot);
   }
 

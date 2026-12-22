@@ -4,6 +4,7 @@ import type { CombatSnapshot, HealthSnapshot } from './modules/combat';
 import { enemySandboxConfig } from './config/enemySandbox';
 import type { EnemySnapshot } from './modules/enemies';
 import { verticalSliceConfig } from './config/verticalSlice';
+import { ROOT_CAVE_RENDER_SCALE } from './modules/presentation';
 import type { RunSnapshot } from './modules/progression';
 import { hazardSandboxConfig } from './config/hazardSandbox';
 import type { HazardSnapshot } from './modules/hazards';
@@ -287,8 +288,15 @@ async function bootstrap(): Promise<void> {
     const layout = isLayout ? layouts[mode] : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
+    const renderScale = rootCave ? ROOT_CAVE_RENDER_SCALE : 1;
     const displayConfig = movement
-      ? { ...viewportConfig, logicalSize: layout.logicalSize }
+      ? {
+          ...viewportConfig,
+          logicalSize: {
+            width: layout.logicalSize.width * renderScale,
+            height: layout.logicalSize.height * renderScale,
+          },
+        }
       : viewportConfig;
     const viewport = new ViewportManager(displayConfig, createBrowserViewportSource(gameParent));
     disposeViewport = () => viewport.dispose();

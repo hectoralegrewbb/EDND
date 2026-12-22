@@ -105,6 +105,10 @@ Modo slice reúne movimiento, agarre, cámara, stomp, patrullas, salud y hazards
 
 RootCaveView consume snapshots de player, enemies, hazards y health por APIs públicas. Pinta terreno estático, actores y HUD de scroll fijo en capas separadas; no crea cuerpos ni ejecuta simulación. Modo level1 reutiliza exactamente verticalSliceConfig y oculta la geometría diagnóstica sin desactivar sus cuerpos. Posiciones redondeadas solo para render; pivote de pies mantiene alineación con hitbox. El modo slice conserva representación original. Sin almacenamiento, descarga externa o dependencias nuevas.
 
+### Revisión A.2: resolución de presentación independiente
+
+RootCaveView precarga atlas PNG local con Vite y usa Image sin cuerpo físico, frame seleccionado por snapshots. Escala de presentación 2× en nivel 1: canvas 320×320, gráficos y cámara multiplicados, posiciones de sprites alineadas a los pies; simulación, hitboxes, layout, CameraController y sus diagnósticos conservan unidades originales. Los otros sandboxes no cargan el atlas. HUD con corazones extraídos y barra segmentada. Sin cambio de física ni datos persistentes.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.
