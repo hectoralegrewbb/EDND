@@ -266,3 +266,75 @@ describe('wall mechanics', () => {
     player.dispose();
   });
 });
+
+describe('wall contact grace', () => {
+  it('allows a wall jump after releasing direction and losing lateral contact', () => {
+    const { player, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 100 });
+    player.syncContacts();
+    player.update(input(0));
+    patch({ touchingRight: false, velocityY: 115 });
+    player.syncContacts();
+    player.update(input(0, true));
+    expect(player.syncContacts()).toMatchObject({
+      velocityX: -140,
+      velocityY: -260,
+      wallJumping: true,
+      wallSliding: false,
+    });
+    player.dispose();
+  });
+
+  it('expires the previous contact after six airborne steps', () => {
+    const { player, input, patch } = fixture(false);
+    patch({ touchingLeft: true, velocityY: 100 });
+    player.syncContacts();
+    player.update(input(-1));
+    patch({ touchingLeft: false, velocityY: 80 });
+    player.syncContacts();
+    for (let i = 0; i < 6; i += 1) player.update(input(0));
+    player.update(input(0, true));
+    expect(player.syncContacts()).toMatchObject({ velocityY: 80, wallJumping: false });
+    player.dispose();
+  });
+
+  it('does not slide on remembered contact or grant another same-side jump', () => {
+    const { player, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 100 });
+    player.syncContacts();
+    player.update(input(1, true));
+    patch({ touchingRight: false });
+    player.syncContacts();
+    for (let i = 0; i < 6; i += 1) player.update(input(0, false, true));
+    patch({ touchingRight: true, velocityY: 80 });
+    player.syncContacts();
+    player.update(input(1));
+    patch({ touchingRight: false, velocityY: 50 });
+    player.syncContacts();
+    player.update(input(1, true));
+    expect(player.syncContacts()).toMatchObject({
+      velocityY: 50,
+      wallSliding: false,
+      wallJumping: false,
+    });
+    player.dispose();
+  });
+
+  it('clears contact grace on reset and validates the duration', () => {
+    const { player, body, input, patch } = fixture(false);
+    patch({ touchingRight: true, velocityY: 100 });
+    player.syncContacts();
+    player.update(input(0));
+    player.reset({ x: 70, y: 30 });
+    patch({ touchingRight: false, velocityY: 30 });
+    player.syncContacts();
+    player.update(input(0, true));
+    expect(player.syncContacts().velocityY).toBe(30);
+    const invalid = {
+      ...playerConfig,
+      wall: { slideSpeed: 65, jumpSpeedX: 140, jumpSpeedY: 260, lockMs: 100, contactGraceMs: -1 },
+    };
+    expect(() => new PlayerController(body, invalid)).toThrow(RangeError);
+    player.dispose();
+  });
+});

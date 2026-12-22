@@ -69,6 +69,10 @@ JumpController interno del módulo player consume el flanco de salto y el estado
 
 WallController es una política interna del módulo player. Configuración wall opcional: slideSpeed 65, jumpSpeedX 140, jumpSpeedY 260 y lockMs 100. Contacto lateral resuelto, descenso y dirección hacia pared activan límite de caída de Arcade (no se aplica gravedad doble). Un flanco de salto aéreo en contacto impulsa en sentido opuesto; salto de suelo/coyote conserva prioridad. Durante seis pasos se mantiene impulso horizontal; jump cut se comparte con JumpController. Se impide repetir salto del mismo lado hasta aterrizar o saltar desde lado opuesto (identidad por lado, no por collider; límites del mundo también cuentan). Snapshots amplían indicadores opcionales sin modificar PlayerState. Puerto PlayerBody incorpora setFallSpeedLimit opcional, implementado por Arcade. Temporizadores solo por paso; sin cambios de input, lifecycle ni viewport. Escenario extiende pared derecha para validación.
 
+### Ajuste 2.3.1: tolerancia de contacto lateral
+
+WallController recuerda el último lado de contacto durante 100 ms de simulación al perderlo sin aterrizar. Solo habilita el flanco de wall jump, no el slide; se consume al lanzar y se limpia al aterrizar o resetear. El bloqueo del mismo lado continúa vigente. Configuración opcional contactGraceMs, sin cambios de velocidad, duración del bloqueo, input ni adaptador. Prueba de regresión con dos punteros sintéticos y pérdida real de contacto.
+
 ## Recursos, rendimiento y ciclo de vida
 
 Carga inicial mínima, recursos por bioma, feedback de progreso con reintento ante fallo; liberar recursos al transicionar cuando ya no se usen. Atlas, pooling cuando el profiling lo justifique, presupuesto de partículas y efectos adaptables. Objetivo 16.67 ms por frame a 60 FPS, no garantía de hardware universal. Audio desbloqueado por gesto de usuario; pausa al perder foco y recuperación explícita sin acumular input. Comprobar dispositivos reales y definir hardware mínimo antes de release.

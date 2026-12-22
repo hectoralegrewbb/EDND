@@ -3,6 +3,7 @@ export interface WallConfig {
   readonly jumpSpeedX: number;
   readonly jumpSpeedY: number;
   readonly lockMs: number;
+  readonly contactGraceMs?: number;
 }
 
 export interface PlayerConfig {
