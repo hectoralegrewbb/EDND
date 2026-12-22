@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Movement Sandbox / Jump System 2.2
+
+- Player Controller 2.1: PR #6 integrado (f22b6d1), CI aprobado (52 unit/integración, 65 E2E), publicación Pages verificada en CI 51113885748.
+- Implementación de salto variable con corte a 130 px/s y coyote de 100 ms. Salto único, sin buffer, sin cambios del adaptador físico ni módulos de plataforma.
+- Pruebas unitarias de límite de ventana, corte, reset y salto único; E2E compara alturas y mantiene prueba de techo con pulsación sostenida (el salto corto ya no alcanza ese techo).
+- Aprobación general de fases técnicas previas a gráficos y arte; no aprueba propuestas de diseño pendientes del GDD. CI de esta fase pendiente.
+
+
 ## 2026-12-22 — Movement 2.1 / validación
 
 - CI inicial 51109611623 aprobó tipos y lint; formato falló en main.ts. Ajuste del bootstrap y carga de escena antes de registrar callbacks.

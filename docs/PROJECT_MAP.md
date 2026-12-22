@@ -113,6 +113,12 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/config/player.ts y movementSandbox.ts: parámetros experimentales y geometría de prueba.
 - src/scenes/MovementSandboxScene.ts: composición y presentación física; bootstrap selecciona modo explícito.
 
+### Jump System (fase 2.2)
+
+- src/modules/player/JumpController.ts: política interna de salto, corte y ventana coyote. No exporta API nueva.
+- PlayerController.update conserva llamada con InputSnapshot; duración de paso opcional. PlayerConfig añade jumpCutSpeed y coyoteTimeMs opcionales, configurados en src/config/player.ts.
+- MovementSandboxScene entrega duración del paso físico. Sin cambios internos en otros módulos.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

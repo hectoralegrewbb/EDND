@@ -55,6 +55,10 @@ Unit: muestreo único, bloqueo de input y limpieza de suscripciones. Integració
 
 Unit: decisiones de salto, dirección, snapshots y validación. Integración: reloj 30/60/120 Hz, límite de recuperación y reset. E2E en modo movement: gravedad, caída terminal prolongada, aterrizaje, salto simple, pared, techo, multitouch, pausa y rotación. Pendiente ampliar trayectoria física real a tasas controladas y pruebas hardware. Regresión del modo integración sin alterar sus pruebas.
 
+## Jump System 2.2
+
+Unit: salto corto, press/release en un paso, coyote en pasos 1 y 6, expiración tras seis pasos, consumo único, spawn, pausa, configuración inválida. E2E: comparar ápices corto/largo con observación de snapshots reales; mantener pruebas de colisión de techo con salto sostenido. Pendiente trayectoria física real a distintas tasas de render y prueba coyote en escena real. Regresión completa de fase 2.1.
+
 ## Rendimiento y release
 
 Objetivo de 60 FPS y física a 60 Hz. Comparar trayectoria, altura y tiempo de salto con render a 30/60/120 Hz; definir tolerancia cuantitativa en sandbox antes de aprobar. Medir frame times, memoria tras cambios repetidos de escena, tiempo de carga, latencia táctil y temperatura en Android físico. Acordar dispositivo mínimo y presupuestos antes del release. CI futura: lint, typecheck, unit, build y E2E. No marcar como aprobado un caso no ejecutado; registrar dispositivo, versión, resultado y evidencia. Probar instalación y arranque nativo solo si se aprueba su empaquetador.

@@ -83,7 +83,7 @@ export class MovementSandboxScene extends Phaser.Scene {
     this.clock.advance(delta, () => {
       const input = this.runtime.samplePhysicsInput();
       if (!input) return false;
-      player.update(input);
+      player.update(input, 1000 / movementSandboxConfig.physicsHz);
       adapter.prepareStep();
       this.physics.world.singleStep();
       const snapshot = player.syncContacts();
