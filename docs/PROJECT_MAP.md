@@ -139,6 +139,13 @@ Crear directorios solo al introducir responsabilidades reales. Cada módulo expo
 - src/config/combatSandbox.ts: dos objetivos inmóviles de diagnóstico.
 - MovementSandboxScene: convierte snapshots de player a rectángulos y resuelve combate después de física. main presenta contador; modos anteriores conservados.
 
+### Health & Damage (fase 3.2)
+
+- src/modules/combat/HealthController.ts: salud, invulnerabilidad por tick, daño y muerte; API pública a través de index.ts.
+- StompController.hasDamageContact: consulta de solape con objetivos vivos, sin mutar estado.
+- src/config/healthSandbox.ts: modo de salud aislado con parámetros provisionales.
+- MovementSandboxScene compone salud tras stomp y presenta snapshots; main gestiona bloqueo al morir y reinicio. No modifica APIs de player, input, viewport ni lifecycle.
+
 ## Dependencias
 
 Las escenas componen e inyectan servicios. Player no conoce UI, audio ni storage; combat no importa internals de player/enemies; progression no escribe storage directamente; UI no cambia estados de gameplay sin pasar por acciones públicas. World entrega consultas de colisión y datos, no controla el jugador. El núcleo no contiene lógica específica de Android/PC. Evitar singletons globales; eventos tipados únicamente donde desacoplen de forma útil.

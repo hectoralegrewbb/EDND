@@ -68,6 +68,18 @@ export class StompController {
     return this.snapshot;
   }
 
+  hasDamageContact(player: CombatRect): boolean {
+    validateRect(player);
+    return this.targets.some(
+      (target) =>
+        !this.defeated.has(target.id) &&
+        player.x < target.x + target.width &&
+        player.x + player.width > target.x &&
+        player.y < target.y + target.height &&
+        player.y + player.height > target.y,
+    );
+  }
+
   getSnapshot(): CombatSnapshot {
     return this.snapshot;
   }

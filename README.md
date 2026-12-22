@@ -58,6 +58,8 @@ Fase 2.4: modo `?mode=descent` con pozo diagnóstico de 160 × 960 px, cámara v
 
 Modo `?mode=combat`: sandbox técnico de stomp, dos objetivos estáticos y contador de derrotas. Contactos laterales y desde abajo no atacan; todavía sin daño al jugador ni rebote.
 
+Modo `?mode=health`: salud diagnóstica, daño por contacto, inmunidad temporal, muerte y reinicio explícito. Conserva el modo combat de stomp aislado.
+
 ## Roadmap
 
 0. Foundation: documentación y toolchain.
