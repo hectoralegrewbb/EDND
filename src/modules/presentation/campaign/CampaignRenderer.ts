@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { HealthSnapshot } from '../../combat';
 import type { HazardSnapshot } from '../../hazards';
 import type { PlayerConfig, PlayerSnapshot } from '../../player';
-import type { CampaignSim, EnemyKind, EnemyState, SectionLayout, WorldTheme } from '../../campaign';
+import type { CampaignSim, EnemyState, SectionLayout, WorldTheme } from '../../campaign';
 import { CELL, isBurning, isTangible } from '../../campaign';
 import {
   ELIO_ATLAS_KEY,
@@ -12,29 +12,13 @@ import {
   selectElioFrame,
 } from '../RootCaveAssets';
 import { bakeTexture } from '../art/caveTextures';
+import { drawEnemy, spriteSize } from './enemyArt';
+import type { EnemyPose } from './enemyArt';
 import { paintSection } from './terrainArt';
 import { worldArt } from './worldArt';
 import type { WorldArt } from './worldArt';
 
 const S = ROOT_CAVE_RENDER_SCALE;
-
-// Placeholder colours: one per enemy kind so each reads apart until real art lands.
-const enemyColors: Record<EnemyKind, number> = {
-  crawler: 0xd9998f,
-  hopper: 0x87a653,
-  flyer: 0x56c6ff,
-  chaser: 0xe96b49,
-  glowSlug: 0xa7f5cd,
-  armored: 0x8a8f9e,
-  heavy: 0x6a738d,
-  snail: 0xc98d55,
-  fireBug: 0xf5a34c,
-  ethereal: 0xcb9fba,
-  beetleBoss: 0xba4848,
-  heavyBoss: 0x7a8199,
-  wraithBoss: 0x866398,
-  dragonBoss: 0x487cdb,
-};
 
 const hazardColors = {
   spikes: 0xd5d9e2,
@@ -64,6 +48,7 @@ export class CampaignRenderer {
   private readonly elio: Phaser.GameObjects.Image;
   private readonly art: WorldArt;
   private readonly backdrop: Phaser.GameObjects.Image;
+  private readonly enemySprites = new Map<string, Phaser.GameObjects.Image>();
 
   static preload(scene: Phaser.Scene): void {
     if (scene.textures.exists(ELIO_ATLAS_KEY)) return;
@@ -125,45 +110,55 @@ export class CampaignRenderer {
     }
   }
 
+  private enemyPose(enemy: EnemyState, ticks: number): EnemyPose {
+    if (enemy.mode === 'shell') return 'alt';
+    if (enemy.kind === 'fireBug' && isBurning(enemy)) return 'alt';
+    if (enemy.kind === 'dragonBoss' && enemy.mode === 'tired') return 'alt';
+    if (!isTangible(enemy)) return 'alt';
+    const pace = enemy.mode === 'fly' || enemy.mode === 'swoop' ? 6 : 12;
+    return Math.floor((ticks + enemy.x) / pace) % 2 === 0 ? 'a' : 'b';
+  }
+
+  private enemyTexture(enemy: EnemyState, pose: EnemyPose): string {
+    const size = spriteSize(enemy.width, enemy.height);
+    return bakeTexture(
+      this.scene,
+      `campaign.enemy.${enemy.kind}.${pose}`,
+      size.width,
+      size.height,
+      (pen) => drawEnemy(pen, enemy.kind, pose, enemy.width, enemy.height),
+    );
+  }
+
   private drawEnemy(enemy: EnemyState, g: Phaser.GameObjects.Graphics, ticks: number): void {
-    if (enemy.mode === 'dead') {
-      if (Math.floor(ticks / 3) % 2 === 0) return;
-      g.fillStyle(0xfff1d0);
-      g.fillRect(Math.round(enemy.x), Math.round(enemy.y + enemy.height - 3), enemy.width, 3);
-      return;
+    let sprite = this.enemySprites.get(enemy.id);
+    const pose = this.enemyPose(enemy, ticks);
+    const key = this.enemyTexture(enemy, pose);
+    if (!sprite) {
+      sprite = this.scene.add.image(0, 0, key);
+      this.enemySprites.set(enemy.id, sprite);
     }
-    const x = Math.round(enemy.x);
-    const y = Math.round(enemy.y);
-    const { width: w, height: h } = enemy;
-    if (enemy.hurtMs > 0 && Math.floor(ticks / 3) % 2 === 0) return;
-    let color = enemyColors[enemy.kind];
-    if (isBurning(enemy)) color = Math.floor(ticks / 4) % 2 ? 0xff5a3c : 0xffd078;
-    if (enemy.kind === 'dragonBoss' && enemy.mode === 'tired') color = 0x9fc4ff;
-    if (!isTangible(enemy)) {
-      g.lineStyle(1, color);
-      g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-      return;
-    }
-    g.fillStyle(color);
-    g.fillRect(x, y, w, h);
-    g.fillStyle(0x10121c, 0.35);
-    g.fillRect(x, y + h - 2, w, 2);
-    if (enemy.kind === 'snail' || enemy.kind === 'armored' || enemy.kind === 'heavy') {
-      g.fillStyle(enemy.kind === 'snail' ? 0x854541 : 0x454c66);
-      const shell = enemy.mode === 'shell' ? h : Math.ceil(h * 0.6);
-      g.fillRect(x + 2, y + h - shell, w - 4, shell - 1);
-    }
-    if (enemy.mode !== 'shell') {
-      const eyeX = enemy.dir === 1 ? x + w - 4 : x + 2;
-      g.fillStyle(0xfff1d0);
-      g.fillRect(eyeX, y + 2, 2, 2);
-      g.fillStyle(0x10121c);
-      g.fillRect(eyeX + (enemy.dir === 1 ? 1 : 0), y + 3, 1, 1);
-    }
-    if (enemy.boss) {
+    const dark = this.theme.darkness > 0.5;
+    sprite
+      .setTexture(key)
+      .setPosition(
+        Math.round((enemy.x + enemy.width / 2) * S),
+        Math.round((enemy.y + enemy.height / 2) * S),
+      )
+      .setFlipX(enemy.dir === -1)
+      .setFlipY(enemy.mode === 'dead')
+      .setDepth(dark && enemy.glow ? 32 : 12)
+      .setVisible(
+        enemy.mode === 'dead' || enemy.hurtMs > 0 ? Math.floor(ticks / 3) % 2 === 1 : true,
+      );
+    if (enemy.boss && enemy.mode !== 'dead') {
+      const x = Math.round(enemy.x);
+      const y = Math.round(enemy.y);
       for (let i = 0; i < enemy.maxHp; i += 1) {
+        g.fillStyle(0x07070d);
+        g.fillRect(x + enemy.width / 2 - enemy.maxHp * 3 + i * 6 - 1, y - 9, 6, 5);
         g.fillStyle(i < enemy.hp ? 0xe96b49 : 0x30354d);
-        g.fillRect(x + w / 2 - enemy.maxHp * 3 + i * 6, y - 5, 4, 3);
+        g.fillRect(x + enemy.width / 2 - enemy.maxHp * 3 + i * 6, y - 8, 4, 3);
       }
     }
   }
@@ -286,8 +281,15 @@ export class CampaignRenderer {
         target.fillRect(pickup.x + 3, pickup.y - 3 + bob, 2, 2);
       }
     }
+    const alive = new Set<string>();
     for (const enemy of sim.enemies) {
-      this.drawEnemy(enemy, this.theme.darkness > 0.5 && enemy.glow ? glow : g, ticks);
+      alive.add(enemy.id);
+      this.drawEnemy(enemy, g, ticks);
+    }
+    for (const [id, sprite] of this.enemySprites) {
+      if (alive.has(id)) continue;
+      sprite.destroy();
+      this.enemySprites.delete(id);
     }
     for (const shot of sim.projectiles) {
       const target = this.theme.darkness > 0 ? glow : g;
@@ -310,6 +312,8 @@ export class CampaignRenderer {
 
   dispose(): void {
     this.backdrop.destroy();
+    for (const sprite of this.enemySprites.values()) sprite.destroy();
+    this.enemySprites.clear();
     this.terrain.destroy();
     this.actors.destroy();
     this.dark.destroy();
