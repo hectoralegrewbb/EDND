@@ -40,11 +40,18 @@ const ART_SCALE = 2;
 const gripDuration = playerConfig.wall?.gripDurationMs ?? 1200;
 const WORLD_WIDTH = 160;
 
-/** Visible world height: taller on portrait phones so more of the shaft shows. */
+/**
+ * Visible world height. The shaft is always 160 units wide; the view shows as
+ * much of it downward as the screen allows at a whole-number pixel scale, so a
+ * phone sees most of a screen's worth of the level at once.
+ */
 export function viewHeightFor(width: number, height: number): number {
   if (width <= 0 || height <= 0) return 160;
-  const ideal = (WORLD_WIDTH * height) / width;
-  return Math.max(160, Math.min(288, Math.floor(ideal / 8) * 8));
+  const artWidth = WORLD_WIDTH * ART_SCALE;
+  // Bigger pixels only while the view still shows at least 180 units of shaft.
+  const scale = Math.max(1, Math.min(Math.floor(width / artWidth), Math.floor(height / 360)));
+  const units = Math.floor(height / (ART_SCALE * scale) / 8) * 8;
+  return Math.max(160, Math.min(480, units));
 }
 
 function debugStep(search: string): number | undefined {

@@ -160,9 +160,38 @@ function addWallJets(
 }
 
 /** Template rows for a step, before slots are resolved. */
+/** Middle chunks per section: each section is several screens long. */
+const SECTION_LENGTH = [11, 13, 15] as const;
+
+/**
+ * The section's own chunk list, then more chunks from the same world, seeded,
+ * until it reaches its length. Rooms that must appear once (heart room) do not
+ * repeat, and the same chunk never comes twice in a row.
+ */
+function lengthenSection(world: WorldDef, step: CampaignStep, base: readonly ChunkId[]): ChunkId[] {
+  if (world.index < 0) return [...base];
+  const pool = [...new Set(world.sections.flat() as ChunkId[])].filter((id) => id !== 'heartRoom');
+  const random = seededRandom((world.index + 5) * 131 + step.sectionIndex * 17);
+  const target = SECTION_LENGTH[step.sectionIndex] ?? base.length;
+  const ids = [...base];
+  for (let guard = 0; ids.length < target && pool.length > 1 && guard < 500; guard += 1) {
+    const pick = pool[Math.floor(random() * pool.length)];
+    if (!pick || pick === ids[ids.length - 1]) continue;
+    // Insert spread through the section so the author's order still frames it.
+    const at = 1 + Math.floor(random() * ids.length);
+    if (ids[at - 1] === pick || ids[at] === pick) continue;
+    ids.splice(at, 0, pick);
+  }
+  return ids;
+}
+
 export function sectionRows(step: CampaignStep): string[] {
   const world = worldFor(step);
-  const middle = (world.sections[step.sectionIndex] ?? []) as readonly ChunkId[];
+  const middle = lengthenSection(
+    world,
+    step,
+    (world.sections[step.sectionIndex] ?? []) as readonly ChunkId[],
+  );
   const last = step.sectionIndex === world.sections.length - 1;
   const finalWorld = world.index === worlds.length - 1;
   const ids: ChunkId[] = ['start', ...middle];

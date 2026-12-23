@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — Cámara y niveles más largos (rama camara-niveles)
+
+- La vista muestra todo el alto de pantalla que permite una escala entera: en un celular de 390 × 844 se ven unas 416 unidades de pozo (antes 288); en PC 200 (antes 160). Tope 480.
+- Cada sección suma trozos del mismo mundo, con semilla, hasta 11, 13 y 15 trozos intermedios (antes 4 a 6): entre 100 y 170 filas por sección. La sala del corazón no se repite y ningún trozo sale dos veces seguidas.
+
 ## 2026-12-23 — Gráficos (rama graficos)
 
 - Arte a la densidad de Elio (2 píxeles de arte por unidad) siguiendo los concept de Hector: fondo y roca horneados por sección con paleta y vegetación de cada mundo (`presentation/campaign/terrainArt.ts`, `worldArt.ts`), panal en Penumbra.

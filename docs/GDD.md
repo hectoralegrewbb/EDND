@@ -49,6 +49,7 @@ Hector pidió armar los mundos con formas provisorias antes del arte. Se tomaron
 - Gameplay 2026-12-23: más flotación en el ápice de un salto sostenido (gravedad × 0,55 bajo 45 px/s) y caída más firme (× 1,2); 1,2 s de gracia al empezar cada sección; un golpe da un saltito hacia arriba; pisar con salto apretado rebota más alto; cada 3 pisotones encadenados en el aire devuelven un corazón.
 - Un cascabel del gato escondido por sección (21 en total), guardado en el progreso como meta de largo plazo.
 - Menos enemigos por sección (50 %, 65 % y 80 % de los lugares) y perseguidores más lentos (48 px/s, detectan a 64 px).
+- Cámara y largo (pedido de Hector, referencia Once Upon a Tower): la vista abarca la pantalla entera a escala entera y cada sección es de 11, 13 o 15 trozos, varias pantallas de alto.
 - Nombres de mundos de trabajo: Cavernas de raíces, Penumbra, Oscuridad, Vapores, Calor, Ruinas, Fuego azul.
 
 La estética final, resolución lógica y controles específicos se registran en [DESIGN_SYSTEM](DESIGN_SYSTEM.md). No implementar propuestas como requisitos sin aprobación.
