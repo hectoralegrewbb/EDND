@@ -55,3 +55,11 @@ Modo level1: adaptación manual a píxeles nativos de las hojas conceptuales apr
 ### Revisión visual A.2: Elio y HUD
 
 Se reemplaza la recreación por píxeles programados del protagonista y corazones con un PNG transparente extraído directamente de las láminas conceptuales aprobadas. Atlas elio-atlas.png de 240×144 px, 6 columnas × 3 filas de 40×48, origen del actor en los pies. Cuadros 0–3 idle, 4–9 carrera, 10 salto, 11 caída, 12 pared, 13 wall jump, 14 daño, 15 muerte, 16–17 corazones lleno/vacío. Se conservan la capucha, gafas, rostro, bufanda y mochila; extracción, limpieza de transparencia, escala nearest y cuantización local. SHA-256 aae45ba0279b5a7aa00fa0452fbcd0ce15f751d3b19d7d4078ccb36af6cbb6f0. Fuente: hoja_de_sprites_de_elio_animaciones_retro.png y hoja_de_assets_ednd_cavernas_de_raíces.png, conceptos creados y aprobados en el proyecto. La barra de agarre sigue el diseño segmentado mostaza. Render artístico 320×320, escala 2 sobre mundo físico y viewport de juego 160×160; la cámara se multiplica solo para presentación. Los demás modos quedan a 160×160. Pendiente revisión visual in-game, animaciones adicionales de stomp y transiciones, sustitución de larva, tileset, fondo y peligros con recursos fieles.
+
+### Revisión A.3: una sola densidad de píxel (2026-12-23)
+
+Regla del proyecto: todo el arte comparte la densidad de píxel de Elio. Nada se dibuja a escala 2 ni con transparencias parciales, degradés suaves o rotaciones libres; los degradés se hacen con dithering ordenado.
+
+- Espacio de arte = mundo físico × 2 (`ROOT_CAVE_RENDER_SCALE`), un píxel de arte por píxel del canvas de 320×320. Física y hitbox no cambian.
+- Fondo, plataformas, salida, larvas (32×24), espinas (32×24), respiradero (32×12), vapor (32×60) y HUD se hornean una sola vez como texturas (`src/modules/presentation/art/`); por frame solo se mueven sprites y se cambian cuadros. Paleta en `cavePalette.ts`, verificada por `tests/unit/caveArt.test.ts`.
+- Daño de Elio: parpadeo cada 4 ticks en vez de transparencia.
