@@ -49,6 +49,7 @@ export class CampaignRenderer {
   private readonly art: WorldArt;
   private readonly backdrop: Phaser.GameObjects.Image;
   private readonly layers: Phaser.GameObjects.Image[];
+  private readonly fore: Phaser.GameObjects.TileSprite;
   private readonly ambient: AmbientLayer;
   private readonly enemySprites = new Map<string, Phaser.GameObjects.Image>();
 
@@ -80,8 +81,17 @@ export class CampaignRenderer {
     this.layers = [
       layer('far', 0.55, -14, (pen) => paintFarLayer(pen, this.art, seed)),
       layer('mid', 0.8, -12, (pen) => paintMidLayer(pen, this.art, seed + 3)),
-      layer('fore', 1.2, 26, (pen) => paintForeLayer(pen, this.art, seed + 5)),
     ];
+    // The foreground moves faster than the shaft, so a full-length texture would
+    // pass the size phones allow; it repeats a 640-pixel strip instead.
+    const foreKey = bakeTexture(scene, `campaign.fore.${layout.worldIndex}`, width, 640, (pen) =>
+      paintForeLayer(pen, this.art, seed + 5),
+    );
+    this.fore = scene.add
+      .tileSprite(0, 0, width, viewH, foreKey)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(26);
     const key = bakeTexture(
       scene,
       `campaign.section.${layout.id}`,
@@ -195,6 +205,7 @@ export class CampaignRenderer {
     this.fallSpeed = me.velocityY;
     this.fx.update();
     this.ambient.update(ticks);
+    this.fore.setTilePosition(0, Math.round(this.scene.cameras.main.scrollY * 1.2));
     const alive = new Set<string>();
     for (const enemy of sim.enemies) {
       alive.add(enemy.id);
@@ -222,6 +233,7 @@ export class CampaignRenderer {
   dispose(): void {
     this.backdrop.destroy();
     for (const image of this.layers) image.destroy();
+    this.fore.destroy();
     this.ambient.dispose();
     for (const sprite of this.enemySprites.values()) sprite.destroy();
     this.enemySprites.clear();

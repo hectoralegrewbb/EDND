@@ -197,7 +197,41 @@ export function sectionRows(step: CampaignStep): string[] {
   const ids: ChunkId[] = ['start', ...middle];
   if (last && world.boss) ids.push('bossArena');
   ids.push(last && finalWorld ? 'catRoom' : 'end');
-  return ids.flatMap((id) => [...chunks[id]]);
+  return spaceOut(ids.flatMap((id) => [...chunks[id]]));
+}
+
+/** Air rows Elio needs above any floor to jump; a ledge closer than this is a bug. */
+export const MIN_HEADROOM_ROWS = 6;
+
+const blocks = (char: string | undefined) =>
+  char === '#' || char === 'c' || char === 'k' || char === 'X';
+
+/**
+ * Chunks stacked one on another can leave a floor right under a ledge, with no
+ * room to jump or to walk under it. Wherever a floor has rock fewer than
+ * MIN_HEADROOM_ROWS above it, empty rows are added just under that rock, so the
+ * floor and everything standing on it move down together.
+ */
+export function spaceOut(input: readonly string[]): string[] {
+  const rows = [...input];
+  const empty = '#' + '.'.repeat(SECTION_COLUMNS - 2) + '#';
+  for (let guard = 0; guard < 400; guard += 1) {
+    let fix: { at: number; count: number } | undefined;
+    for (let r = 1; r < rows.length && !fix; r += 1) {
+      const line = rows[r] ?? '';
+      for (let c = 1; c < SECTION_COLUMNS - 1; c += 1) {
+        if (!blocks(line[c]) || blocks(rows[r - 1]?.[c])) continue;
+        let air = 0;
+        while (r - 1 - air >= 0 && !blocks(rows[r - 1 - air]?.[c])) air += 1;
+        if (r - 1 - air < 0 || air >= MIN_HEADROOM_ROWS) continue;
+        fix = { at: r - air, count: MIN_HEADROOM_ROWS - air };
+        break;
+      }
+    }
+    if (!fix) break;
+    rows.splice(fix.at, 0, ...Array.from({ length: fix.count }, () => empty));
+  }
+  return rows;
 }
 
 function mergeRuns(cells: readonly (readonly boolean[])[]): Rect[] {

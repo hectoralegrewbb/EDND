@@ -249,7 +249,7 @@ function paintBellies(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): v
       if (run < 8) continue;
       // Only bellies that do not touch the walls (free-standing ledges).
       const free = !isSolid(grid, start - 1, y) && !isSolid(grid, x, y);
-      const depthMax = Math.min(10, Math.floor(run / 4));
+      const depthMax = Math.min(6, Math.floor(run / 5));
       for (let i = 0; i < run; i += 1) {
         const t = (i + 0.5) / run;
         const edgeFade = free ? Math.sin(Math.PI * t) ** 0.6 : Math.min(1, t * 3, (1 - t) * 3);

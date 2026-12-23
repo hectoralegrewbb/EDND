@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 — Lugar para saltar (rama espacio-plataformas)
+
+- Arreglo (reportado por Hector): al apilar tramos quedaban plataformas a 3 filas del techo, sin lugar para saltar ni para pasar. `spaceOut` agrega filas vacías bajo cada techo hasta dejar 6 filas libres (48 unidades) sobre cualquier piso; una prueba lo verifica en las 22 secciones.
+- La panza de roca bajo los salientes cuelga como máximo 6 píxeles para no tapar el lugar libre.
+- El primer plano se repite en una tira de 640 píxeles: con secciones más largas, la textura completa pasaba el tamaño que aceptan los celulares.
+
 ## 2026-12-23 — Estética con profundidad (rama estetica)
 
 - Fondo en capas con paralaje vertical: pared lejana (0,55), formas medias de raíces, columnas o estalactitas (0,8) y primer plano oscuro con salientes y lianas delante de Elio (1,2) (`depthArt.ts`).

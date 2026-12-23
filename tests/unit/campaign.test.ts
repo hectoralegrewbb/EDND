@@ -6,6 +6,7 @@ import {
   CELL,
   parseProgress,
   recordClear,
+  MIN_HEADROOM_ROWS,
   sectionId,
   parseSettings,
   worlds,
@@ -105,6 +106,22 @@ describe('campaign sections', () => {
     const first = layouts[1]!;
     const again = buildSection(campaignSteps[1]!, new Set([`bell-${first.id}`]));
     expect(again.pickups.some((p) => p.kind === 'bell')).toBe(false);
+  });
+
+  it('leaves room to jump above every floor', () => {
+    const solid = (c: string | undefined) => c === '#' || c === 'c' || c === 'k' || c === 'X';
+    for (const layout of layouts) {
+      const { rows } = layout;
+      rows.forEach((line, r) => {
+        for (let c = 1; c < line.length - 1; c += 1) {
+          if (!solid(line[c]) || solid(rows[r - 1]?.[c])) continue;
+          let air = 0;
+          while (r - 1 - air >= 0 && !solid(rows[r - 1 - air]?.[c])) air += 1;
+          if (r - 1 - air < 0) continue;
+          expect(air, `${layout.id} row ${r} col ${c}`).toBeGreaterThanOrEqual(MIN_HEADROOM_ROWS);
+        }
+      });
+    }
   });
 
   it('lets the dragon breathe out of the side walls in world 7 only', () => {
