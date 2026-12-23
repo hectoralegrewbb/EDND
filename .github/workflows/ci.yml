@@ -77,7 +77,7 @@ jobs:
         run: |
           test -n "$PAGE_URL"
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 5 "$PAGE_URL" -o /tmp/ednd-index.html
-          grep -q 'Every Day a New Day | Integration Sandbox' /tmp/ednd-index.html
+          grep -q '<title>Every Day a New Day</title>' /tmp/ednd-index.html
           grep -q 'id="game"' /tmp/ednd-index.html
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
