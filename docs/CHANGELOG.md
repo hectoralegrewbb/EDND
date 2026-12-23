@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Detalles vivos en los niveles (rama detalles)
+
+- `decorArt.ts`: decoraciones animadas por mundo, dibujadas a la densidad de Elio y cambiadas por cuadros (sin rotar ni transparencias): pasto que se mece, flores, hongos que laten, raíces con bulbos de luz, gotas que caen, hilos de luz, cristales con destello, llamitas, velas, runas, faroles, válvulas.
+- `decorPlan.ts`: las pone solo sobre roca firme con aire arriba, debajo de salientes con lugar libre y en la pared del fondo (destellos); nada sobre bloques que se rompen, compuertas ni peligros.
+- `decorLayer.ts`: solo anima las que están cerca de la cámara. En el mundo oscuro las que brillan se ven a través de la oscuridad.
+- `critterLayer.ts`: bichitos de ambiente por mundo (mariposas, polillas, medusas de luz, burbujas, fuegos fatuos) que van y vienen mientras Elio cae.
+
 ## 2026-12-23 — Lugar para saltar (rama espacio-plataformas)
 
 - Arreglo (reportado por Hector): al apilar tramos quedaban plataformas a 3 filas del techo, sin lugar para saltar ni para pasar. `spaceOut` agrega filas vacías bajo cada techo hasta dejar 6 filas libres (48 unidades) sobre cualquier piso; una prueba lo verifica en las 22 secciones.
