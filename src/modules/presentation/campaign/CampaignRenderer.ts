@@ -16,7 +16,10 @@ import type { EnemyPose } from './enemyArt';
 import { DarknessLayer } from './darknessLayer';
 import { FxLayer } from './fxLayer';
 import { PropLayer } from './propLayer';
-import { paintSection } from './terrainArt';
+import { AmbientLayer } from './ambientLayer';
+import { paintForeLayer, paintMidLayer } from './depthArt';
+import { paintFarLayer, paintTerrainLayer } from './terrainArt';
+import type { PixelPen } from '../art/pixelPen';
 import { worldArt } from './worldArt';
 import type { WorldArt } from './worldArt';
 
@@ -45,6 +48,8 @@ export class CampaignRenderer {
   private readonly elio: Phaser.GameObjects.Image;
   private readonly art: WorldArt;
   private readonly backdrop: Phaser.GameObjects.Image;
+  private readonly layers: Phaser.GameObjects.Image[];
+  private readonly ambient: AmbientLayer;
   private readonly enemySprites = new Map<string, Phaser.GameObjects.Image>();
 
   static preload(scene: Phaser.Scene): void {
@@ -63,19 +68,26 @@ export class CampaignRenderer {
     private readonly config: PlayerConfig,
   ) {
     this.art = worldArt(layout.worldIndex);
+    const seed = layout.worldIndex * 31 + layout.sectionIndex + 7;
+    const width = layout.width * S;
+    const viewH = scene.cameras.main.height;
+    // A layer scrolled at factor f must be tall enough to cover the view at the bottom.
+    const layer = (name: string, factor: number, depth: number, paint: (pen: PixelPen) => void) => {
+      const h = Math.ceil(viewH + Math.max(0, layout.height * S - viewH) * factor);
+      const key = bakeTexture(scene, `campaign.${name}.${layout.id}.${h}`, width, h, paint);
+      return scene.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(1, factor).setDepth(depth);
+    };
+    this.layers = [
+      layer('far', 0.55, -14, (pen) => paintFarLayer(pen, this.art, seed)),
+      layer('mid', 0.8, -12, (pen) => paintMidLayer(pen, this.art, seed + 3)),
+      layer('fore', 1.2, 26, (pen) => paintForeLayer(pen, this.art, seed + 5)),
+    ];
     const key = bakeTexture(
       scene,
       `campaign.section.${layout.id}`,
-      layout.width * S,
+      width,
       layout.height * S,
-      (pen) =>
-        paintSection(
-          pen,
-          layout.rows,
-          CELL,
-          this.art,
-          layout.worldIndex * 31 + layout.sectionIndex + 7,
-        ),
+      (pen) => paintTerrainLayer(pen, layout.rows, CELL, this.art, seed),
     );
     this.backdrop = scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(-11);
     this.actors = scene.add.graphics().setDepth(13).setScale(S);
@@ -84,6 +96,7 @@ export class CampaignRenderer {
     this.darkness = new DarknessLayer(scene, theme.darkness >= 0.5 ? theme.darkness : 0, 30);
     this.elio = scene.add.image(0, 0, ELIO_ATLAS_KEY, 0).setOrigin(0.5, 1).setDepth(20);
     this.fx = new FxLayer(scene, 34);
+    this.ambient = new AmbientLayer(scene, this.art, theme.darkness > 0.5 ? 33 : 15);
   }
 
   /** Effects for things the simulation reports. */
@@ -181,6 +194,7 @@ export class CampaignRenderer {
     this.wasGrounded = me.grounded;
     this.fallSpeed = me.velocityY;
     this.fx.update();
+    this.ambient.update(ticks);
     const alive = new Set<string>();
     for (const enemy of sim.enemies) {
       alive.add(enemy.id);
@@ -207,6 +221,8 @@ export class CampaignRenderer {
 
   dispose(): void {
     this.backdrop.destroy();
+    for (const image of this.layers) image.destroy();
+    this.ambient.dispose();
     for (const sprite of this.enemySprites.values()) sprite.destroy();
     this.enemySprites.clear();
     this.actors.destroy();

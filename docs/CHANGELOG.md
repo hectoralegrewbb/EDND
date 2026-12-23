@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Estética con profundidad (rama estetica)
+
+- Fondo en capas con paralaje vertical: pared lejana (0,55), formas medias de raíces, columnas o estalactitas (0,8) y primer plano oscuro con salientes y lianas delante de Elio (1,2) (`depthArt.ts`).
+- Plataformas con volumen: cara de arriba iluminada, lados y panza más oscuros, esquinas recortadas y una panza de roca redondeada colgando bajo cada saliente.
+- Sombra tramada sobre la pared bajo cada saliente y a la derecha de las paredes (luz desde arriba a la izquierda), y bordes del pozo más oscuros.
+- Partículas de ambiente por mundo (`ambientLayer.ts`): esporas, polvo en la luz, esporas luminosas, vapor, brasas, polvo de piedra y chispas azules.
+
 ## 2026-12-23 — Cámara y niveles más largos (rama camara-niveles)
 
 - La vista muestra todo el alto de pantalla que permite una escala entera: en un celular de 390 × 844 se ven unas 416 unidades de pozo (antes 288); en PC 200 (antes 160). Tope 480.

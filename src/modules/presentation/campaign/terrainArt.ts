@@ -1,4 +1,4 @@
-import { bandAt, hash2, valueNoise } from '../art/pixelPen';
+import { bandAt, bayer, hash2, valueNoise } from '../art/pixelPen';
 import type { PixelPen } from '../art/pixelPen';
 import { ink } from './worldArt';
 import type { WorldArt } from './worldArt';
@@ -149,14 +149,21 @@ function paintRock(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void
         const v = valueNoise(x / 15, y / 9, seed) * 0.7 + valueNoise(x / 5, y / 5, seed + 2) * 0.25;
         color = bandAt(art.rock.slice(1, 4), v, x, y);
       }
-      // Edges: ink against air, then a light lip on top and a dark one below.
+      // Volume: a lit top face, a shaded underside and darker sides, all
+      // outlined in ink; outer corners are cut so ledges read as chunky stone.
       const airUp = !isSolid(grid, x, y - 1);
       const airDown = !isSolid(grid, x, y + 1);
-      const airSide = !isSolid(grid, x - 1, y) || !isSolid(grid, x + 1, y);
-      if (airUp || airDown || airSide) color = ink;
-      else if (!isSolid(grid, x, y - 2) || !isSolid(grid, x, y - 3)) color = at(art.rock, 4);
-      else if (!isSolid(grid, x, y + 2)) color = at(art.rock, 0);
-      else if (!isSolid(grid, x - 2, y) || !isSolid(grid, x + 2, y)) color = at(art.rock, 1);
+      const airLeft = !isSolid(grid, x - 1, y);
+      const airRight = !isSolid(grid, x + 1, y);
+      if ((airUp || airDown) && (airLeft || airRight)) continue;
+      const up = airDistance(grid, x, y, 0, -1, 5);
+      const down = airDistance(grid, x, y, 0, 1, 4);
+      const side = Math.min(airDistance(grid, x, y, -1, 0, 3), airDistance(grid, x, y, 1, 0, 3));
+      if (airUp || airDown || airLeft || airRight) color = ink;
+      else if (up <= 2) color = at(art.rock, 4);
+      else if (up <= 4) color = at(art.rock, 3);
+      else if (down <= 2) color = at(art.rock, 0);
+      else if (down <= 3 || side <= 2) color = at(art.rock, 1);
       pen.px(x, y, color);
     }
   }
@@ -209,6 +216,82 @@ function paintRock(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void
 }
 
 /** World 2: honeycomb on the back wall, like the concept art. */
+/** Steps from (x, y) until air in a direction, up to max (max+1 when none). */
+function airDistance(
+  grid: Grid,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  max: number,
+): number {
+  for (let d = 1; d <= max; d += 1) if (!isSolid(grid, x + dx * d, y + dy * d)) return d;
+  return max + 1;
+}
+
+/**
+ * Under each ledge, a rounded belly of rock hangs a few pixels into the air:
+ * ledges read as chunky floating stone instead of flat strips.
+ */
+function paintBellies(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void {
+  const { width, height } = grid;
+  for (let y = 1; y < height - 1; y += 1) {
+    let x = 0;
+    while (x < width) {
+      const under = isSolid(grid, x, y) && !isSolid(grid, x, y + 1);
+      if (!under) {
+        x += 1;
+        continue;
+      }
+      const start = x;
+      while (x < width && isSolid(grid, x, y) && !isSolid(grid, x, y + 1)) x += 1;
+      const run = x - start;
+      if (run < 8) continue;
+      // Only bellies that do not touch the walls (free-standing ledges).
+      const free = !isSolid(grid, start - 1, y) && !isSolid(grid, x, y);
+      const depthMax = Math.min(10, Math.floor(run / 4));
+      for (let i = 0; i < run; i += 1) {
+        const t = (i + 0.5) / run;
+        const edgeFade = free ? Math.sin(Math.PI * t) ** 0.6 : Math.min(1, t * 3, (1 - t) * 3);
+        const lump = Math.round(valueNoise((start + i) / 5, y, seed + 8) * 2);
+        const d = Math.max(0, Math.round(depthMax * edgeFade) - lump);
+        for (let k = 1; k <= d; k += 1) {
+          if (isSolid(grid, start + i, y + k)) break;
+          // Drips and moss stay on top of the belly.
+          if (k < d && pen.filled(start + i, y + k) && pen.color(start + i, y + k) !== ink)
+            continue;
+          const shade = k <= 2 ? 1 : k <= 5 ? 0 : 0;
+          pen.px(start + i, y + k, k === d ? ink : at(art.rock, shade));
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Shade cast onto the back wall under ledges and right of walls, as a dither of
+ * opaque dark pixels (light comes from the top left).
+ */
+function paintShadows(pen: PixelPen, grid: Grid, art: WorldArt): void {
+  const shade = at(art.back, 0);
+  for (let y = 0; y < grid.height; y += 1) {
+    for (let x = 0; x < grid.width; x += 1) {
+      if (isSolid(grid, x, y) || pen.filled(x, y)) continue;
+      let depth = 0;
+      for (let d = 1; d <= 10; d += 1) {
+        if (isSolid(grid, x - Math.floor(d / 3), y - d)) {
+          depth = d;
+          break;
+        }
+      }
+      let level = depth === 0 ? 0 : depth <= 4 ? 0.5 : depth <= 10 ? 0.25 : 0;
+      if (isSolid(grid, x - 1, y) || isSolid(grid, x - 2, y)) level = Math.max(level, 0.5);
+      else if (isSolid(grid, x - 3, y) || isSolid(grid, x - 4, y)) level = Math.max(level, 0.25);
+      if (level > 0 && bayer(x, y) < level) pen.px(x, y, shade);
+    }
+  }
+}
+
 function paintHoneycomb(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void {
   for (let i = 0; i < grid.height / 200; i += 1) {
     const cx = Math.floor(hash2(i, 30, seed) * grid.width);
@@ -301,6 +384,11 @@ function paintTop(art: WorldArt, x: number, y: number, r: number, mark: Mark, se
 }
 
 function paintUnder(art: WorldArt, x: number, y: number, r: number, mark: Mark): void {
+  if (r > 0.6 && r < 0.72) {
+    // Lumps of rock hanging under every ledge.
+    mark(x, y + 1, at(art.rock, 1));
+    if (r > 0.66) mark(x, y + 2, at(art.rock, 0));
+  }
   if (art.topStyle === 'moss' || art.topStyle === 'glowMoss' || art.topStyle === 'lichen') {
     if (r > 0.86) {
       const len = 2 + (Math.floor(r * 37) % 6);
@@ -320,8 +408,30 @@ function paintUnder(art: WorldArt, x: number, y: number, r: number, mark: Mark):
   }
 }
 
-/** Paints the back wall and the rock of one section. */
-export function paintSection(
+/** Far layer: the back wall with its motif, honeycomb in world 2. */
+export function paintFarLayer(pen: PixelPen, art: WorldArt, seed: number): void {
+  paintBack(pen, art, seed);
+  // Darker toward the side walls, like light that only reaches the middle.
+  const dark = at(art.back, 0);
+  for (let y = 0; y < pen.height; y += 1) {
+    for (let x = 0; x < pen.width; x += 1) {
+      const edge = Math.min(x, pen.width - 1 - x);
+      const level = edge < 24 ? 0.75 : edge < 48 ? 0.5 : edge < 72 ? 0.25 : 0;
+      if (level > 0 && bayer(x, y) < level) pen.px(x, y, dark);
+    }
+  }
+  if (art.topStyle === 'fungus') {
+    paintHoneycomb(
+      pen,
+      { width: pen.width, height: pen.height, solid: new Uint8Array(0) },
+      art,
+      seed,
+    );
+  }
+}
+
+/** Near layer: rock with its growth over transparent air, plus cast shade. */
+export function paintTerrainLayer(
   pen: PixelPen,
   rows: readonly string[],
   cellUnits: number,
@@ -329,7 +439,7 @@ export function paintSection(
   seed: number,
 ): void {
   const grid = buildGrid(rows, cellUnits * ART_PER_UNIT);
-  paintBack(pen, art, seed);
-  if (art.topStyle === 'fungus') paintHoneycomb(pen, grid, art, seed);
   paintRock(pen, grid, art, seed);
+  paintBellies(pen, grid, art, seed);
+  paintShadows(pen, grid, art);
 }
