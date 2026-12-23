@@ -352,8 +352,10 @@ describe('campaign save data', () => {
     expect(parseProgress({ step: 1, maxHearts: 8, containers: [] }).maxHearts).toBe(3);
     expect(parseProgress({ step: 1, maxHearts: 4, containers: ['<script>'] }).step).toBe(0);
     expect(parseProgress('nope').step).toBe(0);
-    expect(parseSettings({ haptics: false, touchControls: 'weird' })).toEqual({
+    expect(parseSettings({ haptics: false, music: false, touchControls: 'weird' })).toEqual({
       haptics: false,
+      music: false,
+      sound: true,
       touchControls: 'auto',
     });
   });

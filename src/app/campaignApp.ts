@@ -33,6 +33,7 @@ import type { CampaignOutcome, SectionStats } from '../scenes/CampaignScene';
 import { formatTime } from '../modules/presentation/ui/hudArt';
 import { createCampaignUi } from './campaignUi';
 import type { CampaignScreen, WorldEntry } from './campaignUi';
+import { createGameAudio } from './gameAudio';
 import { haptic, stompPattern, vibrate } from './haptics';
 import '../styles/campaign.css';
 
@@ -78,6 +79,11 @@ export function startCampaign(): void {
   };
   updateTouch();
   ui.setSettings(settings);
+  const audio = createGameAudio(settings);
+  const worldIndexNow = () => Math.max(0, campaignSteps[stepIndex]?.worldIndex ?? 0);
+  ui.onScreen((screen) => audio.setScreen(screen, worldIndexNow()));
+  let lastVy = 0;
+  let lastGrounded = true;
   ui.setContinue(progress.step > 0);
 
   const stick = new StickAdapter(ui.touchRoot, (view) => ui.showStick(view));
@@ -165,12 +171,26 @@ export function startCampaign(): void {
     if (event.type === 'stomp') {
       const heals = event.combo > 0 && event.combo % 3 === 0;
       vibrate(settings.haptics, heals ? haptic.heal : stompPattern(event.combo, event.boss));
+      audio.sfx(heals ? 'heart' : 'stomp', event.combo);
       ui.setCombo(event.combo);
       if (heals) ui.flashCard(`Combo x${event.combo} · +1 ♥`, 'gold');
     }
-    if (event.type === 'hurt') vibrate(settings.haptics, haptic.hurt);
+    if (event.type === 'hurt') {
+      vibrate(settings.haptics, haptic.hurt);
+      audio.sfx('hurt');
+    }
+    if (event.type === 'bounce' && !event.fromStomp) audio.sfx('spring');
     if (event.type === 'pickup') {
       vibrate(settings.haptics, event.pickup.kind === 'bell' ? haptic.bell : haptic.pickup);
+      audio.sfx(
+        event.pickup.kind === 'bell'
+          ? 'bell'
+          : event.pickup.kind === 'firefly'
+            ? 'firefly'
+            : event.pickup.kind === 'heartContainer'
+              ? 'container'
+              : 'heart',
+      );
       if (
         event.pickup.kind === 'heartContainer' &&
         !progress.containers.includes(event.pickup.id)
@@ -191,6 +211,7 @@ export function startCampaign(): void {
     }
     if (event.type === 'gatesOpen') {
       vibrate(settings.haptics, haptic.gate);
+      audio.sfx('gate');
       ui.flashCard('¡El paso se abrió!');
     }
   };
@@ -224,20 +245,24 @@ export function startCampaign(): void {
     const time = formatTime(stats.elapsedMs);
     if (newTime) {
       vibrate(settings.haptics, haptic.record);
+      audio.sfx('record');
       return `${id} · ${time} · ¡Récord!`;
     }
     vibrate(settings.haptics, haptic.clear);
+    audio.sfx('clear');
     return firstClear && stats.hits === 0 ? `${id} · ${time} · ¡Sin golpes!` : `${id} · ${time}`;
   };
 
   const onOutcome = (outcome: CampaignOutcome, stats: SectionStats) => {
     if (outcome === 'dead') {
       vibrate(settings.haptics, haptic.death);
+      audio.sfx('death');
       ui.show('dead');
       return;
     }
     if (outcome === 'cat') {
       vibrate(settings.haptics, haptic.ending);
+      audio.sfx('ending');
       recordSection(stats);
       persist({ ...progress, step: 0 });
       refreshMenus();
@@ -276,14 +301,20 @@ export function startCampaign(): void {
       ui.flashCard(campaignSteps[stepIndex]?.title ?? '');
     },
     onHealth: (health) => ui.setHearts(health),
-    onFrame: (player, ticks) =>
+    onFrame: (player, ticks) => {
+      // Jump and landing sounds read the body: a sharp rise off the ground, a hard stop.
+      if (lastGrounded && !player.grounded && player.velocityY < -150) audio.sfx('jump');
+      if (!lastGrounded && player.grounded && lastVy > 220) audio.sfx('land');
+      lastGrounded = player.grounded;
+      lastVy = player.velocityY;
       ui.setFrame(
         player,
         ticks,
         stepIndex,
         live.scene?.elapsedMs ?? 0,
         (player.wallGripRemainingMs ?? gripDuration) / gripDuration,
-      ),
+      );
+    },
     onEvent,
     onOutcome,
   });
@@ -337,12 +368,14 @@ export function startCampaign(): void {
   ui.onSection((step) => {
     if (step < 0 || step > progress.furthest) return;
     vibrate(settings.haptics, haptic.menu);
+    audio.sfx('menu');
     play(step);
   });
   ui.onSettings((next) => {
     settings = next;
     saveSettings(settings);
     updateTouch();
+    audio.setSettings(settings);
   });
 
   const game = new Phaser.Game({

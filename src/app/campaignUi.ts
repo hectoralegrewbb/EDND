@@ -82,6 +82,8 @@ export function createCampaignUi(doc: Document) {
   const stickRing = need<HTMLDivElement>(root, '#stick-ring');
   const stickKnob = need<HTMLDivElement>(root, '#stick-knob');
   const hapticsButton = need<HTMLButtonElement>(root, '#option-haptics');
+  const musicButton = need<HTMLButtonElement>(root, '#option-music');
+  const soundButton = need<HTMLButtonElement>(root, '#option-sound');
   const touchButton = need<HTMLButtonElement>(root, '#option-touch');
   const continueButton = need<HTMLButtonElement>(root, '[data-menu="continue"]');
   const worldsButton = need<HTMLButtonElement>(root, '[data-menu="worlds"]');
@@ -97,7 +99,13 @@ export function createCampaignUi(doc: Document) {
   let cardTimer: number | undefined;
   let comboTimer: number | undefined;
   let resetTimer: number | undefined;
-  let settings: CampaignSettings = { haptics: true, touchControls: 'auto' };
+  let settings: CampaignSettings = {
+    haptics: true,
+    music: true,
+    sound: true,
+    touchControls: 'auto',
+  };
+  let screenListener: ((screen: CampaignScreen) => void) | undefined;
   let settingsListener: ((settings: CampaignSettings) => void) | undefined;
   let pixelScale = 2;
   let hurtAge = 99;
@@ -132,11 +140,22 @@ export function createCampaignUi(doc: Document) {
   };
 
   const renderSettings = () => {
+    musicButton.setAttribute('aria-pressed', String(settings.music));
+    setPixelText(musicButton, `Música: ${settings.music ? 'sí' : 'no'}`);
+    soundButton.setAttribute('aria-pressed', String(settings.sound));
+    setPixelText(soundButton, `Sonidos: ${settings.sound ? 'sí' : 'no'}`);
     hapticsButton.setAttribute('aria-pressed', String(settings.haptics));
     setPixelText(hapticsButton, `Vibración: ${settings.haptics ? 'sí' : 'no'}`);
     touchButton.dataset.value = settings.touchControls;
     setPixelText(touchButton, `Táctil: ${touchNames[settings.touchControls]}`);
   };
+  const toggle = (key: 'music' | 'sound') => () => {
+    settings = { ...settings, [key]: !settings[key] };
+    renderSettings();
+    settingsListener?.(settings);
+  };
+  musicButton.addEventListener('click', toggle('music'));
+  soundButton.addEventListener('click', toggle('sound'));
   hapticsButton.addEventListener('click', () => {
     settings = { ...settings, haptics: !settings.haptics };
     renderSettings();
@@ -164,9 +183,14 @@ export function createCampaignUi(doc: Document) {
     get screen() {
       return screen;
     },
+    /** Called after every screen change (music follows it). */
+    onScreen(listener: (screen: CampaignScreen) => void) {
+      screenListener = listener;
+    },
     show(next: CampaignScreen) {
       screen = next;
       root.dataset.screen = next;
+      screenListener?.(next);
       for (const [name, selector] of Object.entries(panels)) {
         need<HTMLElement>(root, selector).hidden = name !== next;
       }

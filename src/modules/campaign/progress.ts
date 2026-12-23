@@ -23,6 +23,8 @@ export interface CampaignProgress {
 
 export interface CampaignSettings {
   readonly haptics: boolean;
+  readonly music: boolean;
+  readonly sound: boolean;
   /** auto: show touch controls once the screen is touched. */
   readonly touchControls: 'auto' | 'on' | 'off';
 }
@@ -40,6 +42,8 @@ export const newProgress: CampaignProgress = Object.freeze({
 });
 export const defaultSettings: CampaignSettings = Object.freeze({
   haptics: true,
+  music: true,
+  sound: true,
   touchControls: 'auto',
 });
 
@@ -166,6 +170,8 @@ export function parseSettings(value: unknown): CampaignSettings {
   const touch = data.touchControls;
   return {
     haptics: data.haptics !== false,
+    music: data.music !== false,
+    sound: data.sound !== false,
     touchControls: touch === 'on' || touch === 'off' ? touch : 'auto',
   };
 }

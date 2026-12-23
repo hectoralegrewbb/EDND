@@ -42,3 +42,18 @@ describe('chiptune songs', () => {
     }
   });
 });
+
+describe('game music choice', () => {
+  it('plays Hector’s picks: a real song for every screen and world', async () => {
+    const { chosenSongs, songFor } = await import('../../src/app/gameAudio');
+    const { songById } = await import('../../src/modules/audio');
+    for (const id of [chosenSongs.title, chosenSongs.ending, ...chosenSongs.worlds]) {
+      expect(songById.has(id), id).toBe(true);
+    }
+    expect(songFor('title', 0)).toBe('titleA');
+    expect(songFor('playing', 2)).toBe('world3B');
+    expect(songFor('paused', 5)).toBe('world6B');
+    expect(songFor('ending', 6)).toBe('finalA');
+    expect(songFor('dead', 3)).toBeUndefined();
+  });
+});

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Música chiptune y sonidos (rama musica)
+
+- Motor chiptune por código en `src/modules/audio`: canciones como datos (grados de la escala en semicorcheas, acorde por compás, estilos de bajo, batería y arpegio), dos pulsos, triángulo y ruido como la NES, eco tipo SNES.
+- 18 temas: dos por mundo, título y final. Hector eligió en la página de prueba: Título A, Cavernas de raíces A, Penumbra A, Oscuridad B, Vapores A, Calor A, Ruinas B, Fuego azul A y Final A (`src/app/gameAudio.ts`).
+- Efectos de sonido chip: salto, caída fuerte, resorte, pisotón (sube con el combo), golpe, corazón, contenedor, cascabel, luciérnaga, compuerta, sección superada, récord, muerte, final y menú.
+- Opciones: Música y Sonidos se apagan por separado y se guardan. La música baja en pausa y al morir. El audio arranca con el primer toque o tecla.
+
 ## 2026-12-23 — Lugar para saltar (rama espacio-plataformas)
 
 - Arreglo (reportado por Hector): al apilar tramos quedaban plataformas a 3 filas del techo, sin lugar para saltar ni para pasar. `spaceOut` agrega filas vacías bajo cada techo hasta dejar 6 filas libres (48 unidades) sobre cualquier piso; una prueba lo verifica en las 22 secciones.
