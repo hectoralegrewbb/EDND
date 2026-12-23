@@ -13,16 +13,16 @@ Plataformas 2D de descenso vertical: un salto de fe, siete biomas subterráneos 
 
 ## Documentación
 
-| Documento | Contenido |
-| --- | --- |
-| [GDD](docs/GDD.md) | Juego, niveles, mecánicas y propuestas |
-| [PROJECT_MAP](docs/PROJECT_MAP.md) | Responsabilidades, APIs y dependencias |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | Stack, composición y plataformas |
-| [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) | Arte, interfaz y responsive |
-| [SECURITY](docs/SECURITY.md) | Validación, persistencia y seguridad |
-| [CHANGELOG](docs/CHANGELOG.md) | Cambios aprobados y pendientes |
-| [TEST_PLAN](docs/TEST_PLAN.md) | Criterios de aceptación |
-| [BALANCE](docs/BALANCE.md) | Parámetros experimentales y protocolo de playtest |
+| Documento                              | Contenido                                         |
+| -------------------------------------- | ------------------------------------------------- |
+| [GDD](docs/GDD.md)                     | Juego, niveles, mecánicas y propuestas            |
+| [PROJECT_MAP](docs/PROJECT_MAP.md)     | Responsabilidades, APIs y dependencias            |
+| [ARCHITECTURE](docs/ARCHITECTURE.md)   | Stack, composición y plataformas                  |
+| [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) | Arte, interfaz y responsive                       |
+| [SECURITY](docs/SECURITY.md)           | Validación, persistencia y seguridad              |
+| [CHANGELOG](docs/CHANGELOG.md)         | Cambios aprobados y pendientes                    |
+| [TEST_PLAN](docs/TEST_PLAN.md)         | Criterios de aceptación                           |
+| [BALANCE](docs/BALANCE.md)             | Parámetros experimentales y protocolo de playtest |
 
 ## Desarrollo
 
@@ -68,6 +68,16 @@ Modo `?mode=hazards`: pinchos y vapor con aviso, daño activo y reposo, integrad
 Modo `?mode=slice`: recorrido diagnóstico integrado de principio a fin, salida verde al fondo y reinicio explícito. No es el nivel 1 definitivo.
 
 Modo `?mode=level1`: Cavernas de raíces, primera adaptación artística del mismo recorrido técnico. Sprites, terreno, HUD y peligros pixelados; disponible tras CI y publicación.
+
+## Campaña (versión de prueba)
+
+La URL sin parámetros abre el juego: título con Empezar, Continuar, Opciones y FAQ; prólogo con el salto de fe, siete mundos de tres secciones y el reencuentro con el gato. Todo con formas provisorias; el arte se hace cuando la jugabilidad esté cerrada.
+
+- Secciones armadas con bloques de 20 celdas de 8 px (`src/modules/campaign/chunks.ts`) y un mundo por bioma del GDD (`worlds.ts`). La misma sección se arma siempre igual.
+- Enemigos, peligros, recogibles, rocas que se caen y jefes en `src/modules/campaign`; lógica pura y probada sin Phaser.
+- Controles como en Iluminary: mitad izquierda stick flotante, mitad derecha salto; teclado A/D o flechas, Espacio/W/Z/K saltar, Esc/P pausa; gamepad.
+- Para probar: `?seccion=N` (0 prólogo, 1 a 21 las secciones) arranca directo en esa sección; `&inmortal=1` ignora el daño.
+- Los sandboxes técnicos siguen en `?mode=integration`, `?mode=level1`, etc.
 
 ## Roadmap
 

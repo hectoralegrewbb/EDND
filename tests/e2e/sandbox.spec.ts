@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('marker responds to keyboard and stays in place across resize and suspension', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   const panel = page.locator('#lifecycle-panel');
   const marker = page.locator('#marker-state');
   const x = async () => Number(await marker.getAttribute('data-x'));
@@ -32,7 +32,7 @@ test('marker responds to keyboard and stays in place across resize and suspensio
 });
 
 test('two pointers drive marker direction and jump indication independently', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   await expect(page.locator('#lifecycle-panel')).toHaveAttribute('data-state', 'running');
   const marker = page.locator('#marker-state');
   const left = page.locator('[data-input-action="moveLeft"]');

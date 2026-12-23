@@ -1,0 +1,312 @@
+import { chunks } from './chunks';
+import type { ChunkId } from './chunks';
+import { CELL, SECTION_COLUMNS } from './CampaignTypes';
+import type {
+  ColumnHazardKind,
+  EnemyKind,
+  EnemySpawn,
+  FloorHazard,
+  Pickup,
+  Rect,
+  SectionLayout,
+  SparkDropper,
+  WorldDef,
+} from './CampaignTypes';
+import type { HazardConfig } from '../hazards';
+import { worlds } from './worlds';
+
+/** Deterministic PRNG so a section is always built the same way. */
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface CampaignStep {
+  readonly worldIndex: number;
+  readonly sectionIndex: number;
+  readonly title: string;
+}
+
+/** The order of play: prologue, then every section of every world. */
+export const campaignSteps: readonly CampaignStep[] = [
+  { worldIndex: -1, sectionIndex: 0, title: 'Prólogo · Salto de fe' },
+  ...worlds.flatMap((world) =>
+    world.sections.map((_, sectionIndex) => ({
+      worldIndex: world.index,
+      sectionIndex,
+      title: `Mundo ${world.index + 1}-${sectionIndex + 1} · ${world.name}`,
+    })),
+  ),
+];
+
+const prologueWorld: WorldDef = {
+  index: -1,
+  name: 'Prólogo',
+  blurb: 'Un salto de fe.',
+  theme: {
+    background: 0x30354d,
+    backgroundAlt: 0x454c66,
+    solid: 0x554038,
+    solidTop: 0x87a653,
+    darkness: 0,
+  },
+  ground: [],
+  air: [],
+  floorHazard: 'spikes',
+  columnHazard: undefined,
+  sparks: false,
+  crumbles: false,
+  fireflies: false,
+  boss: undefined,
+  sections: [['fall', 'fall', 'fall', 'fall', 'fall']],
+  heartContainerSection: undefined,
+};
+
+const timedLooks: Record<
+  ColumnHazardKind,
+  { cells: [number, number]; warningMs: number; activeMs: number; restMs: number }
+> = {
+  steam: { cells: [1, 4], warningMs: 1600, activeMs: 900, restMs: 1300 },
+  gas: { cells: [3, 3], warningMs: 1800, activeMs: 1400, restMs: 1600 },
+  flame: { cells: [1, 5], warningMs: 700, activeMs: 700, restMs: 1200 },
+};
+
+const flyingKinds = new Set<EnemyKind>(['flyer', 'ethereal', 'wraithBoss', 'dragonBoss']);
+
+export function isFlying(kind: EnemyKind): boolean {
+  return flyingKinds.has(kind);
+}
+
+export function worldFor(step: CampaignStep): WorldDef {
+  return step.worldIndex < 0 ? prologueWorld : (worlds[step.worldIndex] ?? prologueWorld);
+}
+
+/** Template rows for a step, before slots are resolved. */
+export function sectionRows(step: CampaignStep): string[] {
+  const world = worldFor(step);
+  const middle = (world.sections[step.sectionIndex] ?? []) as readonly ChunkId[];
+  const last = step.sectionIndex === world.sections.length - 1;
+  const finalWorld = world.index === worlds.length - 1;
+  const ids: ChunkId[] = ['start', ...middle];
+  if (last && world.boss) ids.push('bossArena');
+  ids.push(last && finalWorld ? 'catRoom' : 'end');
+  return ids.flatMap((id) => [...chunks[id]]);
+}
+
+function mergeRuns(cells: readonly (readonly boolean[])[]): Rect[] {
+  const runs: { x: number; w: number; y: number; h: number }[] = [];
+  cells.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      if (!row[x]) {
+        x += 1;
+        continue;
+      }
+      const start = x;
+      while (row[x]) x += 1;
+      const above = runs.find(
+        (run) => run.x === start && run.w === x - start && run.y + run.h === y,
+      );
+      if (above) above.h += 1;
+      else runs.push({ x: start, w: x - start, y, h: 1 });
+    }
+  });
+  return runs.map((run) => ({
+    x: run.x * CELL,
+    y: run.y * CELL,
+    width: run.w * CELL,
+    height: run.h * CELL,
+  }));
+}
+
+function walkSpan(rows: readonly string[], row: number, col: number): [number, number] {
+  const free = (c: number) => {
+    const char = rows[row]?.[c];
+    return char !== undefined && char !== '#' && char !== 'c' && char !== 'k' && char !== 'X';
+  };
+  const floor = (c: number) => {
+    const below = rows[row + 1]?.[c];
+    return below === '#' || below === 'k' || below === 'X' || below === 'c';
+  };
+  let left = col;
+  let right = col;
+  while (free(left - 1) && floor(left - 1)) left -= 1;
+  while (free(right + 1) && floor(right + 1)) right += 1;
+  return [left * CELL, (right + 1) * CELL];
+}
+
+/** Builds the playable layout for a campaign step. Same input, same section. */
+export function buildSection(step: CampaignStep, collected: ReadonlySet<string> = new Set()) {
+  const world = worldFor(step);
+  const rows = sectionRows(step);
+  const random = seededRandom((world.index + 2) * 97 + step.sectionIndex * 13);
+  const id = `${world.index + 1}-${step.sectionIndex + 1}`;
+  const density = [0.55, 0.75, 0.95][step.sectionIndex] ?? 0.75;
+  const ground = world.ground.slice(0, Math.min(world.ground.length, step.sectionIndex + 2));
+  const solidCells: boolean[][] = [];
+  const crumbles: (Rect & { id: string })[] = [];
+  const gateCells: boolean[][] = [];
+  const enemies: EnemySpawn[] = [];
+  const floorHazards: FloorHazard[] = [];
+  const timedHazards: (HazardConfig & { look: ColumnHazardKind })[] = [];
+  const sparks: SparkDropper[] = [];
+  const pickups: Pickup[] = [];
+  const exitCells: Rect[] = [];
+  let spawn = { x: SECTION_COLUMNS * CELL * 0.25, y: CELL * 2 };
+  let cat: Rect | undefined;
+  let count = 0;
+  const nextId = (prefix: string) => `${prefix}-${id}-${(count += 1)}`;
+  const pick = <T>(list: readonly T[]): T | undefined =>
+    list.length ? list[Math.floor(random() * list.length)] : undefined;
+
+  // Keep the first landing below the start ledge free of enemies.
+  const safeRows = chunks.start.length + 6;
+  rows.forEach((line, row) => {
+    const solids: boolean[] = [];
+    const gates: boolean[] = [];
+    for (let col = 0; col < SECTION_COLUMNS; col += 1) {
+      const char = line[col] ?? '#';
+      const x = col * CELL;
+      const y = row * CELL;
+      const floorY = (row + 1) * CELL;
+      const crumble = char === 'k' && world.crumbles;
+      solids.push(char === '#' || char === 'c' || (char === 'k' && !world.crumbles));
+      gates.push(char === 'X');
+      if (crumble) crumbles.push({ id: nextId('crumble'), x, y, width: CELL, height: CELL });
+      if (char === 'S') spawn = { x: x + CELL / 2, y: y + CELL / 2 };
+      if (char === 'E') exitCells.push({ x, y, width: CELL, height: CELL });
+      if (char === 'K') cat = { x: x - 2, y: floorY - 10, width: 12, height: 10 };
+      const roll = random();
+      if (char === 'm' && row >= safeRows && roll < density) {
+        const kind = pick(ground);
+        if (kind) {
+          const [minX, maxX] = walkSpan(rows, row, col);
+          enemies.push({ id: nextId(kind), kind, x: x + CELL / 2, y: floorY, minX, maxX });
+        }
+      }
+      if (char === 'f' && row >= safeRows && roll < density * 0.8) {
+        const kind = pick(world.air);
+        if (kind) {
+          enemies.push({
+            id: nextId(kind),
+            kind,
+            x: x + CELL / 2,
+            y: floorY,
+            minX: CELL,
+            maxX: (SECTION_COLUMNS - 1) * CELL,
+          });
+        }
+      }
+      if (char === 'B' && world.boss) {
+        const [minX, maxX] = walkSpan(rows, row, col);
+        enemies.push({
+          id: nextId(world.boss),
+          kind: world.boss,
+          x: x + CELL / 2,
+          y: floorY,
+          minX,
+          maxX,
+        });
+      }
+      if (char === 'z') {
+        const kind = world.floorHazard;
+        const lava = kind !== 'spikes';
+        floorHazards.push({
+          id: nextId(kind),
+          kind,
+          x,
+          y: floorY - (lava ? 6 : 5),
+          width: CELL,
+          height: lava ? 6 : 5,
+          damage: kind === 'blueLava' ? 2 : 1,
+          bounce: lava,
+        });
+      }
+      if (char === 'v' && world.columnHazard) {
+        const look = timedLooks[world.columnHazard];
+        const [cellsWide, cellsTall] = look.cells;
+        const width = cellsWide === 1 ? CELL - 2 : cellsWide * CELL;
+        timedHazards.push({
+          id: nextId(world.columnHazard),
+          kind: 'timed',
+          look: world.columnHazard,
+          x: x + CELL / 2 - width / 2,
+          y: floorY - cellsTall * CELL,
+          width,
+          height: cellsTall * CELL,
+          damage: 1,
+          warningMs: look.warningMs,
+          activeMs: look.activeMs,
+          restMs: look.restMs,
+        });
+      }
+      if (char === 'c' && world.sparks) {
+        sparks.push({
+          id: nextId('spark'),
+          x: x + CELL / 2,
+          y: floorY,
+          periodMs: 1700,
+          offsetMs: Math.floor(random() * 1700),
+        });
+      }
+      if (char === 'p' && random() < 0.5) {
+        pickups.push({ id: nextId('heart'), kind: 'heart', x, y, width: CELL, height: CELL });
+      }
+      if (char === 'H' && world.heartContainerSection === step.sectionIndex) {
+        const containerId = `container-${id}`;
+        if (!collected.has(containerId)) {
+          pickups.push({
+            id: containerId,
+            kind: 'heartContainer',
+            x,
+            y,
+            width: CELL,
+            height: CELL,
+          });
+        }
+      }
+      if (char === 'F' && world.fireflies) {
+        pickups.push({ id: nextId('firefly'), kind: 'firefly', x, y, width: CELL, height: CELL });
+      }
+    }
+    solidCells.push(solids);
+    gateCells.push(gates);
+  });
+
+  const exit = exitCells.length
+    ? {
+        x: Math.min(...exitCells.map((c) => c.x)),
+        y: Math.min(...exitCells.map((c) => c.y)),
+        width:
+          Math.max(...exitCells.map((c) => c.x + c.width)) - Math.min(...exitCells.map((c) => c.x)),
+        height: CELL,
+      }
+    : undefined;
+
+  const layout: SectionLayout = {
+    id,
+    worldIndex: world.index,
+    sectionIndex: step.sectionIndex,
+    width: SECTION_COLUMNS * CELL,
+    height: rows.length * CELL,
+    rows,
+    solids: mergeRuns(solidCells),
+    crumbles,
+    gates: mergeRuns(gateCells),
+    spawn,
+    exit,
+    cat,
+    enemies,
+    floorHazards,
+    timedHazards,
+    sparks,
+    pickups,
+  };
+  return layout;
+}

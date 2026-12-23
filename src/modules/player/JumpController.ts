@@ -7,12 +7,14 @@ export class JumpController {
   private available: boolean;
   private remainingMs = 0;
   private risingFromJump = false;
+  private bufferedMs = 0;
 
   constructor(
     private readonly jumpSpeed: number,
     private readonly cutSpeed: number,
     private readonly coyoteMs: number,
     grounded: boolean,
+    private readonly bufferMs = 0,
   ) {
     this.grounded = grounded;
     this.available = grounded;
@@ -24,6 +26,7 @@ export class JumpController {
 
   beginExternalJump(speed: number, held: boolean): number {
     this.available = false;
+    this.bufferedMs = 0;
     this.remainingMs = 0;
     this.risingFromJump = held;
     return held ? -speed : -Math.min(speed, this.cutSpeed);
@@ -31,11 +34,16 @@ export class JumpController {
 
   update(action: ActionState, velocityY: number, stepMs: number): number | undefined {
     let next: number | undefined;
-    if (action.pressed && this.canJump()) {
+    if (action.pressed && !this.canJump()) this.bufferedMs = this.bufferMs;
+    const buffered = this.bufferedMs > 1e-8 && action.held;
+    if ((action.pressed || buffered) && this.canJump()) {
       this.available = false;
       this.remainingMs = 0;
+      this.bufferedMs = 0;
       this.risingFromJump = true;
       next = -this.jumpSpeed;
+    } else {
+      this.bufferedMs = Math.max(0, this.bufferedMs - stepMs);
     }
 
     const velocity = next ?? velocityY;
@@ -70,5 +78,6 @@ export class JumpController {
     this.available = grounded;
     this.remainingMs = 0;
     this.risingFromJump = false;
+    this.bufferedMs = 0;
   }
 }

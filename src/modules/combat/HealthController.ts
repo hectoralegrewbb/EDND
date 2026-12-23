@@ -3,6 +3,7 @@ import type { HealthConfig, HealthSnapshot } from './CombatTypes';
 export class HealthController {
   private readonly config: HealthConfig;
   private snapshot: HealthSnapshot;
+  private maxHearts: number;
 
   constructor(config: HealthConfig) {
     if (
@@ -17,13 +18,14 @@ export class HealthController {
       throw new RangeError('Invalid health configuration');
     }
     this.config = Object.freeze({ ...config });
+    this.maxHearts = config.maxHearts;
     this.snapshot = this.makeSnapshot(config.maxHearts, 0);
   }
 
   private makeSnapshot(hearts: number, invulnerabilityRemainingMs: number): HealthSnapshot {
     return Object.freeze({
       hearts,
-      maxHearts: this.config.maxHearts,
+      maxHearts: this.maxHearts,
       invulnerabilityRemainingMs,
       dead: hearts === 0,
     });
@@ -51,8 +53,28 @@ export class HealthController {
     return this.snapshot;
   }
 
+  /** Restores hearts up to the current capacity; no effect once dead. */
+  heal(amount = 1): HealthSnapshot {
+    if (!Number.isSafeInteger(amount) || amount < 1) throw new RangeError('Invalid heal amount');
+    const current = this.snapshot;
+    if (current.dead) return current;
+    const hearts = Math.min(this.maxHearts, current.hearts + amount);
+    if (hearts === current.hearts) return current;
+    this.snapshot = this.makeSnapshot(hearts, current.invulnerabilityRemainingMs);
+    return this.snapshot;
+  }
+
+  /** Adds one heart of capacity (maximum eight) and fills it. */
+  raiseMax(): HealthSnapshot {
+    const current = this.snapshot;
+    if (current.dead || this.maxHearts >= 8) return current;
+    this.maxHearts += 1;
+    this.snapshot = this.makeSnapshot(current.hearts + 1, current.invulnerabilityRemainingMs);
+    return this.snapshot;
+  }
+
   reset(): HealthSnapshot {
-    this.snapshot = this.makeSnapshot(this.config.maxHearts, 0);
+    this.snapshot = this.makeSnapshot(this.maxHearts, 0);
     return this.snapshot;
   }
 }

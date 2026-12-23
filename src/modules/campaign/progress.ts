@@ -1,0 +1,88 @@
+import { campaignSteps } from './sectionBuilder';
+
+export interface CampaignProgress {
+  /** Index into campaignSteps of the checkpoint to continue from. */
+  readonly step: number;
+  readonly maxHearts: number;
+  readonly containers: readonly string[];
+}
+
+export interface CampaignSettings {
+  readonly haptics: boolean;
+  /** auto: show touch controls once the screen is touched. */
+  readonly touchControls: 'auto' | 'on' | 'off';
+}
+
+const PROGRESS_KEY = 'ednd.progress.v1';
+const SETTINGS_KEY = 'ednd.settings.v1';
+
+export const newProgress: CampaignProgress = Object.freeze({
+  step: 0,
+  maxHearts: 3,
+  containers: [],
+});
+export const defaultSettings: CampaignSettings = Object.freeze({
+  haptics: true,
+  touchControls: 'auto',
+});
+
+function read(key: string): unknown {
+  try {
+    const raw = globalThis.localStorage?.getItem(key);
+    return raw ? (JSON.parse(raw) as unknown) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function write(key: string, value: unknown): void {
+  try {
+    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private mode or full storage: progress just isn't kept.
+  }
+}
+
+/** Accepts only well-formed saves; anything else starts a new game. */
+export function parseProgress(value: unknown): CampaignProgress {
+  if (typeof value !== 'object' || value === null) return newProgress;
+  const data = value as Record<string, unknown>;
+  const step = data.step;
+  const maxHearts = data.maxHearts;
+  const containers = data.containers;
+  if (
+    !Number.isSafeInteger(step) ||
+    (step as number) < 0 ||
+    (step as number) >= campaignSteps.length ||
+    !Number.isSafeInteger(maxHearts) ||
+    (maxHearts as number) < 3 ||
+    (maxHearts as number) > 8 ||
+    !Array.isArray(containers) ||
+    containers.length > 5 ||
+    !containers.every((id) => typeof id === 'string' && /^container-\d-\d$/.test(id))
+  ) {
+    return newProgress;
+  }
+  const unique = [...new Set(containers as string[])];
+  return {
+    step: step as number,
+    maxHearts: Math.min(maxHearts as number, 3 + unique.length),
+    containers: unique,
+  };
+}
+
+export function parseSettings(value: unknown): CampaignSettings {
+  if (typeof value !== 'object' || value === null) return defaultSettings;
+  const data = value as Record<string, unknown>;
+  const touch = data.touchControls;
+  return {
+    haptics: data.haptics !== false,
+    touchControls: touch === 'on' || touch === 'off' ? touch : 'auto',
+  };
+}
+
+export const loadProgress = () => parseProgress(read(PROGRESS_KEY));
+export const saveProgress = (progress: CampaignProgress) => write(PROGRESS_KEY, progress);
+export const clearProgress = () => write(PROGRESS_KEY, newProgress);
+export const loadSettings = () => parseSettings(read(SETTINGS_KEY));
+export const saveSettings = (settings: CampaignSettings) => write(SETTINGS_KEY, settings);

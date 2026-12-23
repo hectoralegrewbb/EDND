@@ -1,0 +1,204 @@
+/* Campaign shell. Placeholder look: flat colours, square corners, no blur. */
+body[data-mode='campaign'] #app {
+  display: none;
+}
+
+body[data-mode='campaign'] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#campaign {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #10121c;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+
+#campaign[hidden] {
+  display: none;
+}
+
+#campaign-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+#campaign-stage canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+#campaign-touch {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+#campaign-touch[data-visible='false'] #jump-pad {
+  display: none;
+}
+
+#jump-pad {
+  position: absolute;
+  right: max(16px, var(--safe-area-right));
+  bottom: max(24px, var(--safe-area-bottom));
+  display: grid;
+  place-items: center;
+  inline-size: 72px;
+  block-size: 72px;
+  border: 3px solid #ffd078;
+  background: #854541;
+  color: #fff1d0;
+  font-size: 12px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+#campaign[data-jump='true'] #jump-pad {
+  background: #e96b49;
+}
+
+#stick-ring {
+  position: absolute;
+  inline-size: 64px;
+  block-size: 64px;
+  margin: -32px 0 0 -32px;
+  border: 3px solid #a2acc1;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+#stick-knob {
+  position: absolute;
+  inset: 20px;
+  background: #d5d9e2;
+}
+
+#campaign-hud {
+  position: absolute;
+  inset: max(8px, var(--safe-area-top)) max(8px, var(--safe-area-right)) auto
+    max(8px, var(--safe-area-left));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  color: #fff1d0;
+  font-size: 14px;
+  text-shadow: 2px 2px 0 #10121c;
+}
+
+#campaign-hud[hidden] {
+  display: none;
+}
+
+#campaign-hearts {
+  margin: 0;
+  color: #e96b49;
+  letter-spacing: 2px;
+}
+
+#campaign-where,
+#campaign-light {
+  margin: 0;
+}
+
+#campaign-pause {
+  margin-inline-start: auto;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 0;
+  pointer-events: auto;
+  font-family: inherit;
+}
+
+#campaign-card {
+  position: absolute;
+  inset: 40% 8px auto;
+  margin: 0;
+  padding: 12px;
+  border: 3px solid #fff1d0;
+  background: #10121c;
+  color: #fff1d0;
+  text-align: center;
+  font-size: 16px;
+  animation: card-in 240ms steps(4) both;
+}
+
+.campaign-panel {
+  position: absolute;
+  display: grid;
+  gap: 10px;
+  inline-size: min(92vw, 360px);
+  padding: 20px;
+  border: 3px solid #fff1d0;
+  background: #1d2030;
+  color: #fff1d0;
+  text-align: center;
+  animation: card-in 200ms steps(4) both;
+}
+
+.campaign-panel[hidden] {
+  display: none;
+}
+
+.campaign-panel h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  color: #ffd078;
+}
+
+.campaign-panel p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.campaign-panel .campaign-tagline,
+.campaign-panel .campaign-note {
+  text-align: center;
+  color: #a2acc1;
+}
+
+.campaign-panel button {
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 16px;
+  border-width: 3px;
+}
+
+.campaign-panel button:hover,
+.campaign-panel button:focus-visible {
+  background: #514bb0;
+}
+
+.campaign-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 44px;
+}
+
+.campaign-panel select,
+.campaign-panel input {
+  min-block-size: 32px;
+  font: inherit;
+}
+
+@keyframes card-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

@@ -17,6 +17,8 @@ export interface PlayerConfig {
   readonly bodyHeight: number;
   readonly jumpCutSpeed?: number;
   readonly coyoteTimeMs?: number;
+  /** Remembers an early jump press until landing; 0 disables it. */
+  readonly jumpBufferMs?: number;
   readonly wall?: WallConfig;
 }
 

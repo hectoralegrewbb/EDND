@@ -4,7 +4,7 @@ import { viewportConfig } from '../../src/config/viewport';
 test('keeps the same logical canvas across orientation and viewport sizes', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', {
     timeout: 20_000,
   });
@@ -69,7 +69,7 @@ test('keeps the same logical canvas across orientation and viewport sizes', asyn
 });
 
 test('handles container resize and simulated safe areas', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', {
     timeout: 20_000,
   });

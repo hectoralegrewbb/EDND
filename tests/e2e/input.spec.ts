@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('aggregates keyboard and touch controls and clears cancelled pointers', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready');
   const state = page.locator('#input-state');
   const left = page.locator('[data-input-action="moveLeft"]');
@@ -22,7 +22,7 @@ test('aggregates keyboard and touch controls and clears cancelled pointers', asy
 });
 
 test('clears input on blur and keeps controls inside the viewport', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready');
   const state = page.locator('#input-state');
   const right = page.locator('[data-input-action="moveRight"]');

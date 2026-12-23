@@ -4,13 +4,18 @@ import { movementSandboxConfig } from '../../src/config/movementSandbox';
 import { verticalSliceConfig } from '../../src/config/verticalSlice';
 
 describe('mode router', () => {
-  it('falls back to the integration sandbox for missing or unknown modes', () => {
+  it('plays the campaign for missing or unknown modes', () => {
     for (const search of ['', '?mode=', '?mode=toString', '?mode=nope']) {
       const mode = resolveGameMode(search);
-      expect(mode.name).toBe('integration');
+      expect(mode.name).toBe('campaign');
       expect(mode.movement).toBe(false);
-      expect(mode.layout).toBe(movementSandboxConfig);
     }
+  });
+
+  it('keeps the integration sandbox reachable', () => {
+    const mode = resolveGameMode('?mode=integration');
+    expect(mode.name).toBe('integration');
+    expect(mode.layout).toBe(movementSandboxConfig);
   });
 
   it('turns level 1 into the full slice with the root cave art', () => {

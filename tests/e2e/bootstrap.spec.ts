@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('boots Phaser without horizontal overflow or runtime errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', {
     timeout: 20_000,
   });

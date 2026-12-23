@@ -22,3 +22,17 @@ export const gamepadConfig: GamepadConfig = {
     confirm: [1],
   },
 };
+
+// Campaign keys, matching Iluminary: arrows or WASD, Space/Z/K/W/Up to jump, Esc or P to pause.
+export const campaignKeyboardConfig: KeyboardConfig = {
+  ...keyboardConfig,
+  ArrowUp: 'jump',
+  KeyW: 'jump',
+  KeyZ: 'jump',
+  KeyK: 'jump',
+  KeyP: 'pause',
+};
+
+export const campaignPlayerConfig = {
+  jumpBufferMs: 120,
+} as const;

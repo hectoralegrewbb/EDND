@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('pauses engine ticks and requires explicit resume after focus returns', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   const panel = page.locator('#lifecycle-panel');
   const ticks = page.locator('#simulation-ticks');
   const resume = page.locator('#resume-game');
@@ -32,7 +32,7 @@ test('pauses engine ticks and requires explicit resume after focus returns', asy
 });
 
 test('manual pause survives rotation and preserves the canvas', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   const panel = page.locator('#lifecycle-panel');
   const canvas = page.locator('#game canvas');
   const ticks = page.locator('#simulation-ticks');
@@ -56,7 +56,7 @@ test('manual pause survives rotation and preserves the canvas', async ({ page })
 test('simulated persisted pagehide blocks resume until pageshow and confirmation', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?mode=integration');
   const panel = page.locator('#lifecycle-panel');
   const ticks = page.locator('#simulation-ticks');
   const resume = page.locator('#resume-game');

@@ -18,7 +18,7 @@ const layouts = {
   movement: movementSandboxConfig,
 } satisfies Record<string, MovementSandboxLayout>;
 
-export type GameModeName = keyof typeof layouts | 'integration';
+export type GameModeName = keyof typeof layouts | 'integration' | 'campaign';
 
 /** Capabilities a mode turns on. Each mode inherits everything of the simpler modes it builds on. */
 export interface GameMode {
@@ -45,16 +45,21 @@ const statusLabels: Record<GameModeName, string> = {
   descent: 'Descent Sandbox · cámara vertical',
   movement: 'Movement Sandbox 2.3.2 · resistencia de agarre',
   integration: 'Motor gráfico listo · prueba técnica',
+  campaign: 'Every Day a New Day',
 };
 
 function isLayoutMode(value: string | null): value is keyof typeof layouts {
   return value !== null && Object.hasOwn(layouts, value);
 }
 
-/** Resolves the `?mode=` query into the capabilities the scene must enable. */
+/** Resolves the `?mode=` query; no mode plays the campaign. Also resolves into the capabilities the scene must enable. */
 export function resolveGameMode(search: string): GameMode {
   const query = new URLSearchParams(search).get('mode');
-  const name: GameModeName = isLayoutMode(query) ? query : 'integration';
+  const name: GameModeName = isLayoutMode(query)
+    ? query
+    : query === 'integration'
+      ? 'integration'
+      : 'campaign';
   const rootCave = name === 'level1';
   const slice = name === 'slice' || rootCave;
   const descent = name === 'descent' || slice;
@@ -63,7 +68,8 @@ export function resolveGameMode(search: string): GameMode {
   const health = name === 'health' || enemies || hazards;
   const combat = name === 'combat' || health;
   const movement = name === 'movement' || descent || combat;
-  const layout = name === 'integration' ? movementSandboxConfig : layouts[name];
+  const layout =
+    name === 'integration' || name === 'campaign' ? movementSandboxConfig : layouts[name];
   return {
     name,
     rootCave,

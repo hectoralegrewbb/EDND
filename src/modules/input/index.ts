@@ -3,6 +3,8 @@ export { InputManager } from './InputManager';
 export { KeyboardAdapter } from './adapters/KeyboardAdapter';
 export { TouchAdapter } from './adapters/TouchAdapter';
 export { GamepadAdapter } from './adapters/GamepadAdapter';
+export { StickAdapter } from './adapters/StickAdapter';
+export type { StickView } from './adapters/StickAdapter';
 export type { GamepadReader } from './adapters/GamepadAdapter';
 export type {
   ActionState,

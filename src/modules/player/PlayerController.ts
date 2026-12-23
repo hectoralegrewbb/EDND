@@ -24,6 +24,7 @@ export function validatePlayerConfig(config: PlayerConfig): void {
   ];
   const cut = config.jumpCutSpeed ?? config.jumpSpeed;
   const coyote = config.coyoteTimeMs ?? 0;
+  const buffer = config.jumpBufferMs ?? 0;
   const wall = config.wall;
   const gripDuration = wall?.gripDurationMs ?? DEFAULT_GRIP_DURATION_MS;
   const jumpCost = wall?.jumpCostMs ?? DEFAULT_WALL_JUMP_COST_MS;
@@ -34,6 +35,8 @@ export function validatePlayerConfig(config: PlayerConfig): void {
     cut > config.jumpSpeed ||
     !Number.isFinite(coyote) ||
     coyote < 0 ||
+    !Number.isFinite(buffer) ||
+    buffer < 0 ||
     (wall !== undefined &&
       (!Number.isFinite(wall.slideSpeed) ||
         wall.slideSpeed <= 0 ||
@@ -82,6 +85,7 @@ export class PlayerController {
       config.jumpCutSpeed ?? config.jumpSpeed,
       config.coyoteTimeMs ?? 0,
       this.snapshot.grounded,
+      config.jumpBufferMs ?? 0,
     );
   }
 

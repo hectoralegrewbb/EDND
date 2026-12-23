@@ -41,7 +41,7 @@
           <a href="?mode=descent">Descenso</a> · <a href="?mode=movement">Movimiento</a> ·
           <a href="?mode=combat">Combate</a> · <a href="?mode=health">Salud</a> ·
           <a href="?mode=enemies">Enemigos</a> · <a href="?mode=hazards">Peligros</a> ·
-          <a href="./">Integración</a>
+          <a href="?mode=integration">Integración</a>
         </p>
         <section id="lifecycle-panel" data-state="booting" aria-label="Ciclo de vida">
           <p id="lifecycle-state" role="status">Inicializando</p>
@@ -51,6 +51,84 @@
       </section>
       <button id="retry" type="button" hidden>Reintentar</button>
     </main>
+    <section id="campaign" data-screen="title" aria-label="Every Day a New Day" hidden>
+      <div id="campaign-stage"></div>
+      <div id="campaign-touch" data-visible="false">
+        <div id="stick-ring" hidden><div id="stick-knob"></div></div>
+        <div id="jump-pad" aria-hidden="true">SALTO</div>
+      </div>
+      <div id="campaign-hud" hidden>
+        <p id="campaign-hearts" aria-label="Vida"></p>
+        <p id="campaign-where"></p>
+        <p id="campaign-light" hidden></p>
+        <button id="campaign-pause" type="button" data-input-action="pause" aria-label="Pausa">
+          II
+        </button>
+      </div>
+      <p id="campaign-card" role="status" aria-live="polite" hidden></p>
+      <div id="campaign-title" class="campaign-panel">
+        <h2>Every Day a New Day</h2>
+        <p class="campaign-tagline">Un salto de fe. Siete mundos. Un gato perdido.</p>
+        <button type="button" data-menu="continue" hidden>Continuar</button>
+        <button type="button" data-menu="new">Empezar</button>
+        <button type="button" data-menu="options">Opciones</button>
+        <button type="button" data-menu="faq">FAQ</button>
+        <p class="campaign-note">Versión de prueba: formas provisorias, el arte llega después.</p>
+      </div>
+      <div id="campaign-options" class="campaign-panel" hidden>
+        <h2>Opciones</h2>
+        <label><input type="checkbox" id="option-haptics" /> Vibración</label>
+        <label
+          >Controles táctiles
+          <select id="option-touch">
+            <option value="auto">Automático</option>
+            <option value="on">Siempre</option>
+            <option value="off">Nunca</option>
+          </select>
+        </label>
+        <button type="button" data-menu="reset">Borrar progreso</button>
+        <button type="button" data-menu="back">Volver</button>
+      </div>
+      <div id="campaign-faq" class="campaign-panel" hidden>
+        <h2>FAQ</h2>
+        <p><strong>Objetivo:</strong> bajá hasta la salida verde de cada sección.</p>
+        <p>
+          <strong>Teclado:</strong> A/D o flechas para moverte, Espacio, W, Z o K para saltar, Esc o
+          P para pausar.
+        </p>
+        <p>
+          <strong>Celular:</strong> la mitad izquierda es un stick que aparece donde apoyás el dedo;
+          tocá la derecha para saltar.
+        </p>
+        <p>
+          <strong>Pared:</strong> mantené la dirección contra una pared para frenar y saltá para
+          rebotar. El agarre se cansa.
+        </p>
+        <p>
+          <strong>Ataque:</strong> caé sobre los enemigos. Los que brillan en rojo queman: esperá a
+          que se apaguen.
+        </p>
+        <button type="button" data-menu="back">Volver</button>
+      </div>
+      <div id="campaign-paused" class="campaign-panel" hidden>
+        <h2>Pausa</h2>
+        <button type="button" data-menu="resume">Continuar</button>
+        <button type="button" data-menu="restart">Reiniciar sección</button>
+        <button type="button" data-menu="quit">Salir al título</button>
+      </div>
+      <div id="campaign-dead" class="campaign-panel" hidden>
+        <h2>Sin vida</h2>
+        <p>La sección vuelve a empezar con los corazones llenos.</p>
+        <button type="button" data-menu="retry">Reintentar</button>
+        <button type="button" data-menu="quit">Salir al título</button>
+      </div>
+      <div id="campaign-ending" class="campaign-panel" hidden>
+        <h2>Lo encontraste</h2>
+        <p>Después de siete mundos, tu gato estaba ahí, esperándote.</p>
+        <p class="campaign-note">Fin de la versión de prueba.</p>
+        <button type="button" data-menu="quit">Volver al título</button>
+      </div>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
