@@ -45,6 +45,11 @@ export const campaignSteps: readonly CampaignStep[] = [
   ),
 ];
 
+/** Short name of a step ("1-2"), or null for the prologue. */
+export function sectionId(step: CampaignStep): string | null {
+  return step.worldIndex < 0 ? null : `${step.worldIndex + 1}-${step.sectionIndex + 1}`;
+}
+
 const prologueWorld: WorldDef = {
   index: -1,
   name: 'Prólogo',

@@ -67,6 +67,11 @@ export class CampaignScene extends Phaser.Scene {
   private jumpHeld = false;
   private stats = { elapsedMs: 0, stomps: 0, bestCombo: 0, hits: 0, bell: false };
 
+  /** Time spent in the current attempt, for the HUD clock. */
+  get elapsedMs(): number {
+    return this.stats.elapsedMs;
+  }
+
   constructor(private readonly hooks: CampaignHooks) {
     super({ key: 'Campaign' });
   }

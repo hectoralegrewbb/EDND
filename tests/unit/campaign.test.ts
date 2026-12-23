@@ -5,6 +5,8 @@ import {
   campaignSteps,
   CELL,
   parseProgress,
+  recordClear,
+  sectionId,
   parseSettings,
   worlds,
 } from '../../src/modules/campaign';
@@ -245,6 +247,43 @@ describe('campaign simulation', () => {
   });
 });
 
+describe('section records', () => {
+  it('keeps the best of every attempt and reports a new best time', () => {
+    const first = recordClear(undefined, { elapsedMs: 50_000, bestCombo: 2, hits: 1, bell: false });
+    expect(first.firstClear).toBe(true);
+    expect(first.newTime).toBe(false);
+    const second = recordClear(first.record, {
+      elapsedMs: 42_000,
+      bestCombo: 1,
+      hits: 3,
+      bell: true,
+    });
+    expect(second.newTime).toBe(true);
+    expect(second.record).toEqual({
+      bestMs: 42_000,
+      bestCombo: 2,
+      fewestHits: 1,
+      bell: true,
+      clears: 2,
+    });
+    const slower = recordClear(second.record, {
+      elapsedMs: 60_000,
+      bestCombo: 0,
+      hits: 0,
+      bell: false,
+    });
+    expect(slower.newTime).toBe(false);
+    expect(slower.record.bestMs).toBe(42_000);
+    expect(slower.record.fewestHits).toBe(0);
+  });
+
+  it('names sections like the HUD does', () => {
+    expect(sectionId(campaignSteps[0]!)).toBeNull();
+    expect(sectionId(campaignSteps[1]!)).toBe('1-1');
+    expect(sectionId(campaignSteps[21]!)).toBe('7-3');
+  });
+});
+
 describe('campaign save data', () => {
   it('accepts a valid save and rejects tampered ones', () => {
     expect(parseProgress({ step: 4, maxHearts: 4, containers: ['container-2-2'] })).toEqual({
@@ -252,7 +291,22 @@ describe('campaign save data', () => {
       maxHearts: 4,
       containers: ['container-2-2'],
       bells: [],
+      furthest: 4,
+      records: {},
     });
+    const withRecords = parseProgress({
+      step: 2,
+      maxHearts: 3,
+      containers: [],
+      furthest: 9,
+      records: {
+        '1-1': { bestMs: 41_200, bestCombo: 3, fewestHits: 0, bell: true, clears: 2 },
+        '9-9': { bestMs: 1, bestCombo: 0, fewestHits: 0, bell: false, clears: 1 },
+        '1-2': { bestMs: -5, bestCombo: 0, fewestHits: 0, bell: false, clears: 1 },
+      },
+    });
+    expect(withRecords.furthest).toBe(9);
+    expect(Object.keys(withRecords.records)).toEqual(['1-1']);
     expect(
       parseProgress({ step: 2, maxHearts: 3, containers: [], bells: ['bell-1-1', 'x', 'bell-1-1'] })
         .bells,

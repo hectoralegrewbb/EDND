@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 — HUD y UI/UX
+
+- Fuente pixel reciclada de Iluminary (`presentation/ui/pixelFont.ts`) con ♥, · y el cascabel; todo texto de menús, tarjetas y HUD se dibuja con ella (`pixelText.ts`), con copia oculta para lectores de pantalla.
+- HUD en canvas a la misma grilla que Elio (`hudArt.ts`): corazones, barra de agarre de 5 tramos como en los concept, reloj, sección, cascabel de la sección, total de cascabeles, luz y combo.
+- Récords por sección (mejor tiempo, mejor combo, menos golpes, cascabel, veces superada) y sección más lejana alcanzada; aviso de récord y de sección sin golpes.
+- Pantalla Mundos para rejugar cualquier sección alcanzada; Empezar conserva récords y cascabeles.
+- Opciones con botones en vez de controles nativos; borrar progreso pide un segundo toque.
+- Vibraciones en un solo módulo (`app/haptics.ts`).
+- Arreglo: el botón Salto táctil y el HUD perdían su posición porque las variables de zona segura solo existían en el modo de prueba.
 
 ## 2026-12-23 — Gameplay
 

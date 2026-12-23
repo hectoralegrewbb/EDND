@@ -19,17 +19,25 @@ import {
   loadProgress,
   loadSettings,
   newProgress,
+  recordClear,
   saveProgress,
   saveSettings,
+  sectionId,
+  SECTION_COUNT,
+  worldFor,
+  worlds,
 } from '../modules/campaign';
 import type { CampaignProgress, CampaignSettings, SimEvent } from '../modules/campaign';
 import { CampaignScene } from '../scenes/CampaignScene';
-import type { CampaignOutcome } from '../scenes/CampaignScene';
+import type { CampaignOutcome, SectionStats } from '../scenes/CampaignScene';
+import { formatTime } from '../modules/presentation/ui/hudArt';
 import { createCampaignUi } from './campaignUi';
-import type { CampaignScreen } from './campaignUi';
+import type { CampaignScreen, WorldEntry } from './campaignUi';
+import { haptic, stompPattern, vibrate } from './haptics';
 import '../styles/campaign.css';
 
 const ART_SCALE = 2;
+const gripDuration = playerConfig.wall?.gripDurationMs ?? 1200;
 const WORLD_WIDTH = 160;
 
 /** Visible world height: taller on portrait phones so more of the shaft shows. */
@@ -37,15 +45,6 @@ export function viewHeightFor(width: number, height: number): number {
   if (width <= 0 || height <= 0) return 160;
   const ideal = (WORLD_WIDTH * height) / width;
   return Math.max(160, Math.min(288, Math.floor(ideal / 8) * 8));
-}
-
-function vibrate(settings: CampaignSettings, pattern: number | number[]): void {
-  if (!settings.haptics) return;
-  try {
-    navigator.vibrate?.(pattern);
-  } catch {
-    // Some browsers refuse vibration without a recent gesture.
-  }
 }
 
 function debugStep(search: string): number | undefined {
@@ -95,6 +94,7 @@ export function startCampaign(): void {
   const applyViewport = (metrics: ViewportMetrics) => {
     ui.stage.style.width = `${metrics.displaySize.width}px`;
     ui.stage.style.height = `${metrics.displaySize.height}px`;
+    ui.setPixelScale(metrics.displaySize.width / WORLD_WIDTH);
   };
   applyViewport(viewport.getMetrics());
   const lifecycle = new LifecycleManager(createBrowserLifecycleSource(window, document));
@@ -126,23 +126,44 @@ export function startCampaign(): void {
     sandboxConfig,
   );
 
+  const worldEntries = (): WorldEntry[] =>
+    worlds.map((world) => ({
+      name: world.name,
+      sections: world.sections.map((_, sectionIndex) => {
+        const step = campaignSteps.findIndex(
+          (item) => item.worldIndex === world.index && item.sectionIndex === sectionIndex,
+        );
+        const label = `${world.index + 1}-${sectionIndex + 1}`;
+        return {
+          step,
+          label,
+          unlocked: step <= progress.furthest,
+          bestMs: progress.records[label]?.bestMs ?? null,
+          bell: progress.bells.includes(`bell-${label}`),
+        };
+      }),
+    }));
+
   const persist = (next: CampaignProgress) => {
     progress = next;
     saveProgress(progress);
     ui.setContinue(progress.step > 0);
   };
+  const refreshMenus = () => {
+    ui.setWorlds(worldEntries());
+    ui.setBellSummary(progress.bells.length, SECTION_COUNT);
+  };
 
   const onEvent = (event: SimEvent) => {
     if (event.type === 'stomp') {
-      vibrate(settings, event.boss ? 40 : 15 + Math.min(event.combo, 4) * 5);
-      if (event.combo >= 2)
-        ui.flashCard(
-          event.combo % 3 === 0 ? `Combo x${event.combo} · +1 ♥` : `Combo x${event.combo}`,
-        );
+      const heals = event.combo > 0 && event.combo % 3 === 0;
+      vibrate(settings.haptics, heals ? haptic.heal : stompPattern(event.combo, event.boss));
+      ui.setCombo(event.combo);
+      if (heals) ui.flashCard(`Combo x${event.combo} · +1 ♥`, 'gold');
     }
-    if (event.type === 'hurt') vibrate(settings, [40, 30, 40]);
+    if (event.type === 'hurt') vibrate(settings.haptics, haptic.hurt);
     if (event.type === 'pickup') {
-      vibrate(settings, 10);
+      vibrate(settings.haptics, event.pickup.kind === 'bell' ? haptic.bell : haptic.pickup);
       if (
         event.pickup.kind === 'heartContainer' &&
         !progress.containers.includes(event.pickup.id)
@@ -156,15 +177,20 @@ export function startCampaign(): void {
       if (event.pickup.kind === 'firefly') ui.setLight(live.scene?.fireflyCount ?? 0);
       if (event.pickup.kind === 'bell' && !progress.bells.includes(event.pickup.id)) {
         persist({ ...progress, bells: [...progress.bells, event.pickup.id] });
-        ui.flashCard(`¡Cascabel! ${progress.bells.length}/${campaignSteps.length - 1}`);
+        ui.setSectionBell(true);
+        ui.setBellSummary(progress.bells.length, SECTION_COUNT);
+        ui.flashCard(`¡Cascabel! ${progress.bells.length}/${SECTION_COUNT}`, 'gold');
       }
     }
-    if (event.type === 'gatesOpen') ui.flashCard('¡El paso se abrió!');
+    if (event.type === 'gatesOpen') {
+      vibrate(settings.haptics, haptic.gate);
+      ui.flashCard('¡El paso se abrió!');
+    }
   };
 
   const play = (index: number) => {
     stepIndex = index;
-    persist({ ...progress, step: index });
+    persist({ ...progress, step: index, furthest: Math.max(progress.furthest, index) });
     ui.show('playing');
     ui.setLight(0);
     if (lifecycle.getSnapshot().state !== 'running') runtime.resume();
@@ -176,21 +202,52 @@ export function startCampaign(): void {
     game.scene.start('Campaign', { stepIndex: index });
   };
 
-  const onOutcome = (outcome: CampaignOutcome) => {
+  /** Saves the record for a cleared section and says how it went. */
+  const recordSection = (stats: SectionStats): string | null => {
+    const step = campaignSteps[stepIndex];
+    const id = step ? sectionId(step) : null;
+    if (!id) return null;
+    const { record, newTime, firstClear } = recordClear(progress.records[id], {
+      elapsedMs: stats.elapsedMs,
+      bestCombo: stats.bestCombo,
+      hits: stats.hits,
+      bell: stats.bell || progress.bells.includes(`bell-${id}`),
+    });
+    persist({ ...progress, records: { ...progress.records, [id]: record } });
+    const time = formatTime(stats.elapsedMs);
+    if (newTime) {
+      vibrate(settings.haptics, haptic.record);
+      return `${id} · ${time} · ¡Récord!`;
+    }
+    vibrate(settings.haptics, haptic.clear);
+    return firstClear && stats.hits === 0 ? `${id} · ${time} · ¡Sin golpes!` : `${id} · ${time}`;
+  };
+
+  const onOutcome = (outcome: CampaignOutcome, stats: SectionStats) => {
     if (outcome === 'dead') {
-      vibrate(settings, [80, 40, 80]);
+      vibrate(settings.haptics, haptic.death);
       ui.show('dead');
       return;
     }
     if (outcome === 'cat') {
-      vibrate(settings, [30, 30, 30, 30, 120]);
+      vibrate(settings.haptics, haptic.ending);
+      recordSection(stats);
       persist({ ...progress, step: 0 });
+      refreshMenus();
       ui.show('ending');
       return;
     }
-    vibrate(settings, 20);
+    const summary = recordSection(stats);
     const next = Math.min(campaignSteps.length - 1, stepIndex + 1);
-    window.setTimeout(() => play(next), 250);
+    window.setTimeout(() => {
+      play(next);
+      // Shown after the next section's title so the player reads the result last.
+      if (summary)
+        window.setTimeout(
+          () => ui.flashCard(summary, summary.includes('¡') ? 'gold' : 'plain'),
+          900,
+        );
+    }, 250);
   };
 
   const scene = new CampaignScene({
@@ -201,11 +258,25 @@ export function startCampaign(): void {
     collected: () => new Set([...progress.containers, ...progress.bells]),
     maxHearts: () => progress.maxHearts,
     onReady: (step) => {
-      ui.setWhere(step);
+      const id = sectionId(step);
+      ui.setWhere(
+        id ?? 'Prólogo',
+        id ? progress.bells.includes(`bell-${id}`) : null,
+        worldFor(step).fireflies,
+      );
+      const best = id ? progress.records[id] : undefined;
+      ui.setPauseRecord(best ? `Mejor tiempo ${formatTime(best.bestMs)}` : null);
       ui.flashCard(campaignSteps[stepIndex]?.title ?? '');
     },
     onHealth: (health) => ui.setHearts(health),
-    onFrame: (player, ticks) => ui.setFrame(player, ticks, stepIndex),
+    onFrame: (player, ticks) =>
+      ui.setFrame(
+        player,
+        ticks,
+        stepIndex,
+        live.scene?.elapsedMs ?? 0,
+        (player.wallGripRemainingMs ?? gripDuration) / gripDuration,
+      ),
     onEvent,
     onOutcome,
   });
@@ -213,23 +284,30 @@ export function startCampaign(): void {
   ui.onMenu((action) => {
     switch (action) {
       case 'new':
-        persist({ ...newProgress, containers: [], bells: [] });
+        // A new run keeps records, bells and unlocked sections: only the route restarts.
+        persist({ ...progress, step: 0, maxHearts: 3, containers: [] });
         play(0);
         break;
       case 'continue':
         play(progress.step);
+        break;
+      case 'worlds':
+        refreshMenus();
+        ui.show('worlds');
         break;
       case 'options':
       case 'faq':
         ui.show(action);
         break;
       case 'back':
+        refreshMenus();
         ui.show('title');
         break;
       case 'reset':
         clearProgress();
         progress = newProgress;
         ui.setContinue(false);
+        refreshMenus();
         ui.flashCard('Progreso borrado');
         break;
       case 'resume':
@@ -244,9 +322,15 @@ export function startCampaign(): void {
           live.game.scene.stop('Campaign');
         }
         if (lifecycle.getSnapshot().state !== 'running') runtime.resume();
+        refreshMenus();
         ui.show('title' satisfies CampaignScreen);
         break;
     }
+  });
+  ui.onSection((step) => {
+    if (step < 0 || step > progress.furthest) return;
+    vibrate(settings.haptics, haptic.menu);
+    play(step);
   });
   ui.onSettings((next) => {
     settings = next;
@@ -271,6 +355,7 @@ export function startCampaign(): void {
   live.scene = scene;
   game.scene.add('Campaign', scene, false);
   runtime.start();
+  refreshMenus();
   ui.show('title');
   ui.root.dataset.ready = 'true';
   const direct = debugStep(window.location.search);
