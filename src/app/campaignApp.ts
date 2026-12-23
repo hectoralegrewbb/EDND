@@ -133,7 +133,13 @@ export function startCampaign(): void {
   };
 
   const onEvent = (event: SimEvent) => {
-    if (event.type === 'stomp') vibrate(settings, event.boss ? 40 : 15);
+    if (event.type === 'stomp') {
+      vibrate(settings, event.boss ? 40 : 15 + Math.min(event.combo, 4) * 5);
+      if (event.combo >= 2)
+        ui.flashCard(
+          event.combo % 3 === 0 ? `Combo x${event.combo} · +1 ♥` : `Combo x${event.combo}`,
+        );
+    }
     if (event.type === 'hurt') vibrate(settings, [40, 30, 40]);
     if (event.type === 'pickup') {
       vibrate(settings, 10);
@@ -148,6 +154,10 @@ export function startCampaign(): void {
         });
       }
       if (event.pickup.kind === 'firefly') ui.setLight(live.scene?.fireflyCount ?? 0);
+      if (event.pickup.kind === 'bell' && !progress.bells.includes(event.pickup.id)) {
+        persist({ ...progress, bells: [...progress.bells, event.pickup.id] });
+        ui.flashCard(`¡Cascabel! ${progress.bells.length}/${campaignSteps.length - 1}`);
+      }
     }
     if (event.type === 'gatesOpen') ui.flashCard('¡El paso se abrió!');
   };
@@ -188,7 +198,7 @@ export function startCampaign(): void {
     config: { ...playerConfig, ...campaignPlayerConfig },
     viewHeight,
     invincible: new URLSearchParams(window.location.search).get('inmortal') === '1',
-    collected: () => new Set(progress.containers),
+    collected: () => new Set([...progress.containers, ...progress.bells]),
     maxHearts: () => progress.maxHearts,
     onReady: (step) => {
       ui.setWhere(step);
@@ -203,7 +213,7 @@ export function startCampaign(): void {
   ui.onMenu((action) => {
     switch (action) {
       case 'new':
-        persist({ ...newProgress, containers: [] });
+        persist({ ...newProgress, containers: [], bells: [] });
         play(0);
         break;
       case 'continue':

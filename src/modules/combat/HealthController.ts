@@ -53,6 +53,15 @@ export class HealthController {
     return this.snapshot;
   }
 
+  /** Starts a grace period (for example after a checkpoint) without taking a heart. */
+  grantInvulnerability(ms: number): HealthSnapshot {
+    if (!Number.isFinite(ms) || ms < 0) throw new RangeError('Invalid invulnerability');
+    const current = this.snapshot;
+    if (current.dead || ms <= current.invulnerabilityRemainingMs) return current;
+    this.snapshot = this.makeSnapshot(current.hearts, ms);
+    return this.snapshot;
+  }
+
   /** Restores hearts up to the current capacity; no effect once dead. */
   heal(amount = 1): HealthSnapshot {
     if (!Number.isSafeInteger(amount) || amount < 1) throw new RangeError('Invalid heal amount');

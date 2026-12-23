@@ -29,7 +29,7 @@ export type EnemyKind =
 
 export type FloorHazardKind = 'spikes' | 'lava' | 'blueLava';
 export type ColumnHazardKind = 'steam' | 'gas' | 'flame';
-export type PickupKind = 'heart' | 'heartContainer' | 'firefly';
+export type PickupKind = 'heart' | 'heartContainer' | 'firefly' | 'bell';
 
 export interface EnemySpawn {
   readonly id: string;

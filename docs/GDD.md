@@ -46,6 +46,9 @@ Hector pidió armar los mundos con formas provisorias antes del arte. Se tomaron
 - Cinco contenedores de corazón (mundos 2 a 6): de 3 a 8 corazones.
 - Jefes en los mundos 2 (escarabajo), 4 (acorazado pesado), 6 (espectro) y 7 (dragón); los mundos 1, 3 y 5 cierran con desafíos de entorno.
 - Mundo 3: oscuridad con radio de luz que crece con cada luciérnaga. Mundo 5 y 7: chispas que caen del techo. Mundos 6 y 7: rocas que se desmoronan.
+- Gameplay 2026-12-23: más flotación en el ápice de un salto sostenido (gravedad × 0,55 bajo 45 px/s) y caída más firme (× 1,2); 1,2 s de gracia al empezar cada sección; un golpe da un saltito hacia arriba; pisar con salto apretado rebota más alto; cada 3 pisotones encadenados en el aire devuelven un corazón.
+- Un cascabel del gato escondido por sección (21 en total), guardado en el progreso como meta de largo plazo.
+- Menos enemigos por sección (50 %, 65 % y 80 % de los lugares) y perseguidores más lentos (48 px/s, detectan a 64 px).
 - Nombres de mundos de trabajo: Cavernas de raíces, Penumbra, Oscuridad, Vapores, Calor, Ruinas, Fuego azul.
 
 La estética final, resolución lógica y controles específicos se registran en [DESIGN_SYSTEM](DESIGN_SYSTEM.md). No implementar propuestas como requisitos sin aprobación.

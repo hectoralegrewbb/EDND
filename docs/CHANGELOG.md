@@ -1,5 +1,12 @@
 # Changelog
 
+
+## 2026-12-23 — Gameplay
+
+- PlayerController: gravedad por tramos opcional (ápice y caída) mediante `setGravityScale` del cuerpo; solo la campaña la activa.
+- HealthController: `grantInvulnerability` para la gracia al empezar sección.
+- Campaña: combos de pisotón con curación cada 3, rebote alto con salto apretado, saltito al recibir daño, cascabel por sección guardado en el progreso, estadísticas por intento (tiempo, pisotones, mejor combo, golpes, cascabel) y dificultad más baja en los primeros tramos.
+
 ## 2026-12-23 — Campaña con formas provisorias
 
 - La raíz abre la campaña: título (Empezar, Continuar, Opciones, FAQ), pausa, muerte con reintento y final con el gato. Progreso y opciones en localStorage, validados al leer.

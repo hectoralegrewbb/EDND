@@ -19,6 +19,12 @@ export interface PlayerConfig {
   readonly coyoteTimeMs?: number;
   /** Remembers an early jump press until landing; 0 disables it. */
   readonly jumpBufferMs?: number;
+  /** Gravity multiplier near the top of a held jump (hang time); 1 disables it. */
+  readonly apexGravityScale?: number;
+  /** Vertical speed under which the apex multiplier applies. */
+  readonly apexSpeed?: number;
+  /** Gravity multiplier while falling, for a snappier descent; 1 disables it. */
+  readonly fallGravityScale?: number;
   readonly wall?: WallConfig;
 }
 
@@ -51,6 +57,7 @@ export interface PlayerBody {
   setVelocityX(value: number): void;
   setVelocityY(value: number): void;
   setFallSpeedLimit?(value: number | null): void;
+  setGravityScale?(scale: number): void;
   reset(position: PlayerPosition): void;
   dispose(): void;
 }

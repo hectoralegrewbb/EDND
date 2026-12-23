@@ -25,6 +25,11 @@ export function validatePlayerConfig(config: PlayerConfig): void {
   const cut = config.jumpCutSpeed ?? config.jumpSpeed;
   const coyote = config.coyoteTimeMs ?? 0;
   const buffer = config.jumpBufferMs ?? 0;
+  const shaping = [
+    config.apexGravityScale ?? 1,
+    config.fallGravityScale ?? 1,
+    config.apexSpeed ?? 0,
+  ];
   const wall = config.wall;
   const gripDuration = wall?.gripDurationMs ?? DEFAULT_GRIP_DURATION_MS;
   const jumpCost = wall?.jumpCostMs ?? DEFAULT_WALL_JUMP_COST_MS;
@@ -37,6 +42,7 @@ export function validatePlayerConfig(config: PlayerConfig): void {
     coyote < 0 ||
     !Number.isFinite(buffer) ||
     buffer < 0 ||
+    shaping.some((value) => !Number.isFinite(value) || value < 0) ||
     (wall !== undefined &&
       (!Number.isFinite(wall.slideSpeed) ||
         wall.slideSpeed <= 0 ||
@@ -109,9 +115,20 @@ export class PlayerController {
     });
   }
 
+  private shapeGravity(held: boolean): void {
+    const { apexGravityScale = 1, fallGravityScale = 1, apexSpeed = 0 } = this.config;
+    if (apexGravityScale === 1 && fallGravityScale === 1) return;
+    const { grounded, velocityY } = this.snapshot;
+    let scale = 1;
+    if (!grounded && held && Math.abs(velocityY) < apexSpeed) scale = apexGravityScale;
+    else if (!grounded && velocityY > apexSpeed && !this.wallSliding) scale = fallGravityScale;
+    this.body.setGravityScale?.(scale);
+  }
+
   update(input: InputSnapshot, stepMs = 1000 / 60): void {
     if (this.disposed) return;
     if (!Number.isFinite(stepMs) || stepMs <= 0) return;
+    this.shapeGravity(input.actions.jump.held);
     const direction = input.moveX;
     const action = input.actions.jump;
     const wall = this.wall?.update(

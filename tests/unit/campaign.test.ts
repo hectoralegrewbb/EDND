@@ -96,6 +96,15 @@ describe('campaign sections', () => {
     expect(again.pickups.some((p) => p.id === containers[0]?.id)).toBe(false);
   });
 
+  it('hides one bell in every section after the prologue', () => {
+    for (const layout of layouts.slice(1)) {
+      expect(layout.pickups.filter((p) => p.kind === 'bell')).toHaveLength(1);
+    }
+    const first = layouts[1]!;
+    const again = buildSection(campaignSteps[1]!, new Set([`bell-${first.id}`]));
+    expect(again.pickups.some((p) => p.kind === 'bell')).toBe(false);
+  });
+
   it('puts a boss behind a gate in worlds 2, 4, 6 and 7', () => {
     const bosses = layouts.filter((layout) =>
       layout.enemies.some((enemy) => enemy.kind.endsWith('Boss')),
@@ -129,7 +138,8 @@ describe('campaign simulation', () => {
       { before: rect(enemy.x, top - 20), after: rect(enemy.x, top - 16), grounded: false },
       1000 / 60,
     );
-    expect(events.some((e) => e.type === 'stomp' && e.defeated)).toBe(true);
+    expect(events.some((e) => e.type === 'stomp' && e.defeated && e.combo === 1)).toBe(true);
+    expect(events.some((e) => e.type === 'bounce' && e.fromStomp)).toBe(true);
     expect(events.some((e) => e.type === 'bounce')).toBe(true);
     expect(events.some((e) => e.type === 'hurt')).toBe(false);
   });
@@ -241,7 +251,12 @@ describe('campaign save data', () => {
       step: 4,
       maxHearts: 4,
       containers: ['container-2-2'],
+      bells: [],
     });
+    expect(
+      parseProgress({ step: 2, maxHearts: 3, containers: [], bells: ['bell-1-1', 'x', 'bell-1-1'] })
+        .bells,
+    ).toEqual(['bell-1-1']);
     expect(parseProgress({ step: 99, maxHearts: 3, containers: [] }).step).toBe(0);
     expect(parseProgress({ step: 1, maxHearts: 8, containers: [] }).maxHearts).toBe(3);
     expect(parseProgress({ step: 1, maxHearts: 4, containers: ['<script>'] }).step).toBe(0);

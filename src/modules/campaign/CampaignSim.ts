@@ -36,9 +36,11 @@ export type SimEvent =
       readonly enemyId: string;
       readonly defeated: boolean;
       readonly boss: boolean;
+      /** Stomps chained without touching the ground, this one included. */
+      readonly combo: number;
     }
   | { readonly type: 'hurt'; readonly amount: number }
-  | { readonly type: 'bounce'; readonly speed: number }
+  | { readonly type: 'bounce'; readonly speed: number; readonly fromStomp: boolean }
   | { readonly type: 'pickup'; readonly pickup: Pickup }
   | { readonly type: 'gatesOpen' }
   | { readonly type: 'exit' }
@@ -67,6 +69,7 @@ export class CampaignSim {
   private projectileCount = 0;
   private gatesOpen: boolean;
   private finished = false;
+  private combo = 0;
 
   constructor(readonly layout: SectionLayout) {
     this.enemies = layout.enemies.map(createEnemy);
@@ -181,6 +184,8 @@ export class CampaignSim {
 
     let damage = 0;
     let bounce = 0;
+    let stomped = false;
+    if (player.grounded) this.combo = 0;
     for (let i = this.enemies.length - 1; i >= 0; i -= 1) {
       const enemy = this.enemies[i];
       if (!enemy) continue;
@@ -210,7 +215,15 @@ export class CampaignSim {
           continue;
         }
         const defeated = stompEnemy(enemy);
-        events.push({ type: 'stomp', enemyId: enemy.id, defeated, boss: enemy.boss });
+        this.combo += 1;
+        stomped = true;
+        events.push({
+          type: 'stomp',
+          enemyId: enemy.id,
+          defeated,
+          boss: enemy.boss,
+          combo: this.combo,
+        });
         bounce = Math.max(bounce, 230);
         continue;
       }
@@ -240,7 +253,8 @@ export class CampaignSim {
       }
     }
     if (damage > 0) events.push({ type: 'hurt', amount: damage });
-    if (bounce > 0) events.push({ type: 'bounce', speed: bounce });
+    if (bounce > 0)
+      events.push({ type: 'bounce', speed: bounce, fromStomp: stomped && damage === 0 });
 
     if (!this.gatesOpen && !this.enemies.some((enemy) => enemy.boss && enemy.mode !== 'dead')) {
       this.gatesOpen = true;

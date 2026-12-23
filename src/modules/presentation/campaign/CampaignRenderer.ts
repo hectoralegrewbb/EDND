@@ -260,6 +260,18 @@ export class CampaignRenderer {
         glow.fillRect(pickup.x + 3, pickup.y + 2 + bob, 2, 2);
         continue;
       }
+      if (pickup.kind === 'bell') {
+        const target = this.theme.darkness > 0.5 ? glow : g;
+        const swing = Math.floor(ticks / 12) % 2;
+        target.fillStyle(0xffd078);
+        target.fillRect(pickup.x + 2, pickup.y + 1 + bob, 4, 5);
+        target.fillRect(pickup.x + 1, pickup.y + 4 + bob, 6, 2);
+        target.fillStyle(0xfff0a0);
+        target.fillRect(pickup.x + 3, pickup.y + 2 + bob, 1, 2);
+        target.fillStyle(0x854541);
+        target.fillRect(pickup.x + 3 + swing, pickup.y + 6 + bob, 2, 1);
+        continue;
+      }
       const big = pickup.kind === 'heartContainer';
       const target = this.theme.darkness > 0.5 ? glow : g;
       target.fillStyle(big ? 0xffd078 : 0xe96b49);

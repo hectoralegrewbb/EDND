@@ -35,4 +35,7 @@ export const campaignKeyboardConfig: KeyboardConfig = {
 
 export const campaignPlayerConfig = {
   jumpBufferMs: 120,
+  apexGravityScale: 0.55,
+  apexSpeed: 45,
+  fallGravityScale: 1.2,
 } as const;

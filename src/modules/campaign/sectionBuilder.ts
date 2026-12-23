@@ -147,7 +147,7 @@ export function buildSection(step: CampaignStep, collected: ReadonlySet<string> 
   const rows = sectionRows(step);
   const random = seededRandom((world.index + 2) * 97 + step.sectionIndex * 13);
   const id = `${world.index + 1}-${step.sectionIndex + 1}`;
-  const density = [0.55, 0.75, 0.95][step.sectionIndex] ?? 0.75;
+  const density = [0.5, 0.65, 0.8][step.sectionIndex] ?? 0.65;
   const ground = world.ground.slice(0, Math.min(world.ground.length, step.sectionIndex + 2));
   const solidCells: boolean[][] = [];
   const crumbles: (Rect & { id: string })[] = [];
@@ -165,6 +165,12 @@ export function buildSection(step: CampaignStep, collected: ReadonlySet<string> 
   const pick = <T>(list: readonly T[]): T | undefined =>
     list.length ? list[Math.floor(random() * list.length)] : undefined;
 
+  const bellSpots: [number, number][] = [];
+  rows.forEach((line, row) => {
+    for (let col = 0; col < line.length; col += 1)
+      if (line[col] === 'g') bellSpots.push([row, col]);
+  });
+  const bellSpot = bellSpots[Math.floor(random() * bellSpots.length)];
   // Keep the first landing below the start ledge free of enemies.
   const safeRows = chunks.start.length + 6;
   rows.forEach((line, row) => {
@@ -269,6 +275,12 @@ export function buildSection(step: CampaignStep, collected: ReadonlySet<string> 
             width: CELL,
             height: CELL,
           });
+        }
+      }
+      if (char === 'g' && bellSpot && bellSpot[0] === row && bellSpot[1] === col) {
+        const bellId = `bell-${id}`;
+        if (!collected.has(bellId)) {
+          pickups.push({ id: bellId, kind: 'bell', x, y, width: CELL, height: CELL });
         }
       }
       if (char === 'F' && world.fireflies) {

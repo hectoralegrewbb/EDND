@@ -54,6 +54,10 @@ export class ArcadeBodyAdapter implements PlayerBody {
     this.body.setVelocityY(value);
   }
 
+  setGravityScale(scale: number): void {
+    this.body.setGravity(0, this.config.gravity * scale);
+  }
+
   setFallSpeedLimit(value: number | null): void {
     this.fallLimit = value;
   }

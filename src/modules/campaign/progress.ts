@@ -5,6 +5,8 @@ export interface CampaignProgress {
   readonly step: number;
   readonly maxHearts: number;
   readonly containers: readonly string[];
+  /** One bell hides in each section; collecting them all is the long-term goal. */
+  readonly bells: readonly string[];
 }
 
 export interface CampaignSettings {
@@ -20,6 +22,7 @@ export const newProgress: CampaignProgress = Object.freeze({
   step: 0,
   maxHearts: 3,
   containers: [],
+  bells: [],
 });
 export const defaultSettings: CampaignSettings = Object.freeze({
   haptics: true,
@@ -64,10 +67,18 @@ export function parseProgress(value: unknown): CampaignProgress {
     return newProgress;
   }
   const unique = [...new Set(containers as string[])];
+  // Saves from before bells existed have none; a malformed list is dropped, not the save.
+  const rawBells = Array.isArray(data.bells) ? (data.bells as unknown[]) : [];
+  const bells = [
+    ...new Set(
+      rawBells.filter((id): id is string => typeof id === 'string' && /^bell-\d-\d$/.test(id)),
+    ),
+  ].slice(0, 21);
   return {
     step: step as number,
     maxHearts: Math.min(maxHearts as number, 3 + unique.length),
     containers: unique,
+    bells,
   };
 }
 

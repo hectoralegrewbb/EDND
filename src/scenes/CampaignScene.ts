@@ -16,6 +16,19 @@ const PHYSICS_HZ = 60;
 
 export type CampaignOutcome = 'exit' | 'cat' | 'dead';
 
+/** What happened in one attempt at a section, for records and feedback. */
+export interface SectionStats {
+  readonly elapsedMs: number;
+  readonly stomps: number;
+  readonly bestCombo: number;
+  readonly hits: number;
+  readonly bell: boolean;
+}
+
+const SPAWN_GRACE_MS = 1200;
+const STOMP_BOOST = 300;
+const HURT_HOP = 150;
+
 export interface CampaignHooks {
   readonly runtime: GameRuntime;
   readonly config: PlayerConfig;
@@ -29,7 +42,7 @@ export interface CampaignHooks {
   readonly onHealth: (health: HealthSnapshot) => void;
   readonly onFrame: (player: PlayerSnapshot, ticks: number) => void;
   readonly onEvent: (event: SimEvent) => void;
-  readonly onOutcome: (outcome: CampaignOutcome) => void;
+  readonly onOutcome: (outcome: CampaignOutcome, stats: SectionStats) => void;
 }
 
 interface SceneData {
@@ -51,6 +64,8 @@ export class CampaignScene extends Phaser.Scene {
   private fireflies = 0;
   private ticks = 0;
   private finished = false;
+  private jumpHeld = false;
+  private stats = { elapsedMs: 0, stomps: 0, bestCombo: 0, hits: 0, bell: false };
 
   constructor(private readonly hooks: CampaignHooks) {
     super({ key: 'Campaign' });
@@ -74,6 +89,8 @@ export class CampaignScene extends Phaser.Scene {
     this.finished = false;
     this.ticks = 0;
     this.fireflies = 0;
+    this.jumpHeld = false;
+    this.stats = { elapsedMs: 0, stomps: 0, bestCombo: 0, hits: 0, bell: false };
     this.clock.reset();
     this.physics.world.setBounds(0, 0, layout.width, layout.height);
     this.cameras.main.setBounds(0, 0, layout.width * S, layout.height * S);
@@ -115,6 +132,7 @@ export class CampaignScene extends Phaser.Scene {
       invulnerabilityMs: 1000,
       contactDamage: 1,
     });
+    this.health.grantInvulnerability(SPAWN_GRACE_MS);
     this.camera = new CameraController(
       {
         worldHeight: Math.max(layout.height, viewHeight),
@@ -160,16 +178,26 @@ export class CampaignScene extends Phaser.Scene {
         if (this.hooks.invincible) break;
         const before = health.getSnapshot();
         const after = health.applyDamage(event.amount);
-        if (after !== before) this.hooks.onHealth(after);
+        if (after === before) return;
+        this.stats.hits += 1;
+        this.hooks.onHealth(after);
+        if (!after.dead) adapter.setVelocityY(-HURT_HOP);
         break;
       }
       case 'bounce':
-        adapter.setVelocityY(-event.speed);
+        adapter.setVelocityY(-(event.fromStomp && this.jumpHeld ? STOMP_BOOST : event.speed));
+        break;
+      case 'stomp':
+        this.stats.stomps += 1;
+        this.stats.bestCombo = Math.max(this.stats.bestCombo, event.combo);
+        // Every third chained stomp gives a heart back.
+        if (event.combo > 0 && event.combo % 3 === 0) this.hooks.onHealth(health.heal(1));
         break;
       case 'pickup':
         if (event.pickup.kind === 'heart') this.hooks.onHealth(health.heal(1));
         if (event.pickup.kind === 'heartContainer') this.hooks.onHealth(health.raiseMax());
         if (event.pickup.kind === 'firefly') this.fireflies += 1;
+        if (event.pickup.kind === 'bell') this.stats.bell = true;
         break;
       case 'gatesOpen':
         for (const gate of this.gateBodies)
@@ -216,7 +244,7 @@ export class CampaignScene extends Phaser.Scene {
   private finish(outcome: CampaignOutcome): void {
     if (this.finished) return;
     this.finished = true;
-    this.hooks.onOutcome(outcome);
+    this.hooks.onOutcome(outcome, { ...this.stats });
   }
 
   private release(): void {
@@ -242,6 +270,8 @@ export class CampaignScene extends Phaser.Scene {
       if (this.finished) return false;
       const input = this.hooks.runtime.samplePhysicsInput();
       if (!input) return false;
+      this.jumpHeld = input.actions.jump.held;
+      this.stats.elapsedMs += stepMs;
       const before = player.getSnapshot();
       player.update(input, stepMs);
       adapter.prepareStep();

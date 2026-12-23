@@ -16,7 +16,7 @@ export const enemyStats: Record<EnemyKind, EnemyStats> = {
   crawler: { width: 12, height: 8, hp: 1, speed: 20 },
   hopper: { width: 12, height: 10, hp: 1, speed: 22 },
   flyer: { width: 10, height: 8, hp: 1, speed: 30 },
-  chaser: { width: 12, height: 10, hp: 1, speed: 22, chase: 58 },
+  chaser: { width: 12, height: 10, hp: 1, speed: 22, chase: 48 },
   glowSlug: { width: 12, height: 8, hp: 1, speed: 12, glow: true },
   armored: { width: 14, height: 12, hp: 2, speed: 18 },
   heavy: { width: 20, height: 16, hp: 3, speed: 12 },
@@ -223,7 +223,7 @@ export function stepEnemy(enemy: EnemyState, ctx: EnemyContext): boolean {
       break;
     case 'chaser':
     case 'beetleBoss': {
-      const chasing = Math.abs(dx) < 72 && Math.abs(dy) < 28;
+      const chasing = Math.abs(dx) < 64 && Math.abs(dy) < 24;
       if (chasing) enemy.dir = dx < 0 ? -1 : 1;
       patrol(enemy, chasing ? (stats.chase ?? stats.speed) : stats.speed, dt);
       break;
