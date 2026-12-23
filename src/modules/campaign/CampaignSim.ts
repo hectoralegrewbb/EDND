@@ -1,7 +1,7 @@
 import { HazardController } from '../hazards';
 import type { HazardSnapshot } from '../hazards';
 import { isStomp } from '../combat';
-import type { ColumnHazardKind, Pickup, Rect, SectionLayout } from './CampaignTypes';
+import type { Pickup, Rect, SectionLayout, TimedLook } from './CampaignTypes';
 import {
   createEnemy,
   enemyRect,
@@ -61,7 +61,7 @@ const overlaps = (a: Rect, b: Rect) =>
  */
 export class CampaignSim {
   readonly enemies: EnemyState[];
-  readonly hazards: { readonly controller: HazardController; readonly look: ColumnHazardKind }[];
+  readonly hazards: { readonly controller: HazardController; readonly look: TimedLook }[];
   readonly crumbles: CrumbleState[];
   readonly projectiles: Projectile[] = [];
   readonly pickups: Pickup[];

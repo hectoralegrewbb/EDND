@@ -3,6 +3,7 @@ import type { ChunkId } from './chunks';
 import { CELL, SECTION_COLUMNS } from './CampaignTypes';
 import type {
   ColumnHazardKind,
+  TimedLook,
   EnemyKind,
   EnemySpawn,
   FloorHazard,
@@ -92,6 +93,45 @@ export function worldFor(step: CampaignStep): WorldDef {
   return step.worldIndex < 0 ? prologueWorld : (worlds[step.worldIndex] ?? prologueWorld);
 }
 
+/**
+ * World 7: the dragon bursts out of a side wall and breathes fire across the
+ * shaft. Rows are picked where the shaft is mostly open so the flame can be
+ * waited out above or below; sides alternate and there are at most four.
+ */
+function addDragonBreaths(
+  rows: readonly string[],
+  safeRows: number,
+  random: () => number,
+  nextId: (prefix: string) => string,
+  out: (HazardConfig & { look: TimedLook })[],
+): void {
+  let last = safeRows - 10;
+  let side = random() < 0.5 ? 0 : 1;
+  rows.forEach((line, row) => {
+    if (out.filter((h) => h.look !== 'flame').length >= 4) return;
+    if (row < safeRows || row > rows.length - 6 || row - last < 11) return;
+    if (line[0] !== '#' || line[SECTION_COLUMNS - 1] !== '#') return;
+    const open = [...line.slice(1, -1)].filter((c) => c !== '#' && c !== 'c' && c !== 'k').length;
+    const nextOpen = [...(rows[row + 1] ?? '').slice(1, -1)].filter((c) => c === '.').length;
+    if (open < 15 || nextOpen < 10) return;
+    last = row;
+    side = 1 - side;
+    out.push({
+      id: nextId('breath'),
+      kind: 'timed',
+      look: side === 0 ? 'breathLeft' : 'breathRight',
+      x: CELL,
+      y: row * CELL + 1,
+      width: (SECTION_COLUMNS - 2) * CELL,
+      height: CELL - 2,
+      damage: 1,
+      warningMs: 1400,
+      activeMs: 900,
+      restMs: 3000 + Math.floor(random() * 1200),
+    });
+  });
+}
+
 /** Template rows for a step, before slots are resolved. */
 export function sectionRows(step: CampaignStep): string[] {
   const world = worldFor(step);
@@ -159,7 +199,7 @@ export function buildSection(step: CampaignStep, collected: ReadonlySet<string> 
   const gateCells: boolean[][] = [];
   const enemies: EnemySpawn[] = [];
   const floorHazards: FloorHazard[] = [];
-  const timedHazards: (HazardConfig & { look: ColumnHazardKind })[] = [];
+  const timedHazards: (HazardConfig & { look: TimedLook })[] = [];
   const sparks: SparkDropper[] = [];
   const pickups: Pickup[] = [];
   const exitCells: Rect[] = [];
@@ -295,6 +335,8 @@ export function buildSection(step: CampaignStep, collected: ReadonlySet<string> 
     solidCells.push(solids);
     gateCells.push(gates);
   });
+
+  if (world.wallDragon) addDragonBreaths(rows, safeRows, random, nextId, timedHazards);
 
   const exit = exitCells.length
     ? {

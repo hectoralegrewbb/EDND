@@ -174,6 +174,7 @@ export const worlds: readonly WorldDef[] = [
     floorHazard: 'blueLava',
     columnHazard: 'flame',
     sparks: true,
+    wallDragon: true,
     crumbles: true,
     fireflies: false,
     boss: 'dragonBoss',

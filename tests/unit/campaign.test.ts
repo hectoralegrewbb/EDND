@@ -107,6 +107,26 @@ describe('campaign sections', () => {
     expect(again.pickups.some((p) => p.kind === 'bell')).toBe(false);
   });
 
+  it('lets the dragon breathe out of the side walls in world 7 only', () => {
+    for (const layout of layouts) {
+      const breaths = layout.timedHazards.filter(
+        (h) => h.look === 'breathLeft' || h.look === 'breathRight',
+      );
+      if (layout.worldIndex !== 6) {
+        expect(breaths).toHaveLength(0);
+        continue;
+      }
+      expect(breaths.length).toBeGreaterThan(0);
+      expect(breaths.length).toBeLessThanOrEqual(4);
+      for (const breath of breaths) {
+        expect(breath.kind).toBe('timed');
+        const row = Math.floor(breath.y / 8);
+        expect(layout.rows[row]?.[0]).toBe('#');
+        expect(layout.rows[row]?.at(-1)).toBe('#');
+      }
+    }
+  });
+
   it('puts a boss behind a gate in worlds 2, 4, 6 and 7', () => {
     const bosses = layouts.filter((layout) =>
       layout.enemies.some((enemy) => enemy.kind.endsWith('Boss')),
