@@ -17,6 +17,22 @@ import { PatrolController } from '../modules/enemies';
 import type { EnemySnapshot } from '../modules/enemies';
 import type { CombatRect, CombatSnapshot, HealthSnapshot } from '../modules/combat';
 
+/** Everything the scene needs; optional callbacks turn on the matching diagnostics. */
+export interface MovementSandboxOptions {
+  readonly runtime: GameRuntime;
+  readonly config: PlayerConfig;
+  readonly layout?: MovementSandboxLayout;
+  readonly showRootCave?: boolean;
+  readonly onReady: () => void;
+  readonly onFrame: (snapshot: PlayerSnapshot, ticks: number) => void;
+  readonly onCamera?: ((snapshot: CameraSnapshot) => void) | undefined;
+  readonly onCombat?: ((snapshot: CombatSnapshot) => void) | undefined;
+  readonly onHealth?: ((snapshot: HealthSnapshot) => void) | undefined;
+  readonly onEnemies?: ((snapshots: readonly EnemySnapshot[]) => void) | undefined;
+  readonly onHazards?: ((snapshots: readonly HazardSnapshot[]) => void) | undefined;
+  readonly onRun?: ((snapshot: RunSnapshot) => void) | undefined;
+}
+
 export class MovementSandboxScene extends Phaser.Scene {
   private readonly clock: FixedStepClock;
   private cameraController: CameraController | undefined;
@@ -32,22 +48,34 @@ export class MovementSandboxScene extends Phaser.Scene {
   private adapter: ArcadeBodyAdapter | undefined;
   private ticks = 0;
 
-  constructor(
-    private readonly runtime: GameRuntime,
-    private readonly config: PlayerConfig,
-    private readonly onReady: () => void,
-    private readonly onFrame: (snapshot: PlayerSnapshot, ticks: number) => void,
-    private readonly layout: MovementSandboxLayout = movementSandboxConfig,
-    private readonly onCamera?: (snapshot: CameraSnapshot) => void,
-    private readonly onCombat?: (snapshot: CombatSnapshot) => void,
-    private readonly onHealth?: (snapshot: HealthSnapshot) => void,
-    private readonly onEnemies?: (snapshots: readonly EnemySnapshot[]) => void,
-    private readonly onHazards?: (snapshots: readonly HazardSnapshot[]) => void,
-    private readonly onRun?: (snapshot: RunSnapshot) => void,
-    private readonly showRootCave = false,
-  ) {
+  private readonly runtime: GameRuntime;
+  private readonly config: PlayerConfig;
+  private readonly layout: MovementSandboxLayout;
+  private readonly showRootCave: boolean;
+  private readonly onReady: () => void;
+  private readonly onFrame: (snapshot: PlayerSnapshot, ticks: number) => void;
+  private readonly onCamera: ((snapshot: CameraSnapshot) => void) | undefined;
+  private readonly onCombat: ((snapshot: CombatSnapshot) => void) | undefined;
+  private readonly onHealth: ((snapshot: HealthSnapshot) => void) | undefined;
+  private readonly onEnemies: ((snapshots: readonly EnemySnapshot[]) => void) | undefined;
+  private readonly onHazards: ((snapshots: readonly HazardSnapshot[]) => void) | undefined;
+  private readonly onRun: ((snapshot: RunSnapshot) => void) | undefined;
+
+  constructor(options: MovementSandboxOptions) {
     super({ key: 'MovementSandbox' });
-    this.clock = new FixedStepClock(layout.physicsHz, layout.maxSteps);
+    this.runtime = options.runtime;
+    this.config = options.config;
+    this.layout = options.layout ?? movementSandboxConfig;
+    this.showRootCave = options.showRootCave ?? false;
+    this.onReady = options.onReady;
+    this.onFrame = options.onFrame;
+    this.onCamera = options.onCamera;
+    this.onCombat = options.onCombat;
+    this.onHealth = options.onHealth;
+    this.onEnemies = options.onEnemies;
+    this.onHazards = options.onHazards;
+    this.onRun = options.onRun;
+    this.clock = new FixedStepClock(this.layout.physicsHz, this.layout.maxSteps);
   }
 
   preload(): void {
@@ -319,8 +347,8 @@ export class MovementSandboxScene extends Phaser.Scene {
       this.onFrame(snapshot, this.ticks);
       this.resolveHealth(snapshot, stepMs);
       this.resolveGoal(snapshot);
-      this.presentCave(snapshot);
       return !this.isTerminal();
     });
+    this.presentCave(player.getSnapshot());
   }
 }

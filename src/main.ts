@@ -1,29 +1,16 @@
 import { gamepadConfig, keyboardConfig } from './config/input';
-import { combatSandboxConfig } from './config/combatSandbox';
-import type { CombatSnapshot, HealthSnapshot } from './modules/combat';
-import { enemySandboxConfig } from './config/enemySandbox';
-import type { EnemySnapshot } from './modules/enemies';
-import { verticalSliceConfig } from './config/verticalSlice';
 import { ROOT_CAVE_RENDER_SCALE } from './modules/presentation';
-import type { RunSnapshot } from './modules/progression';
-import { hazardSandboxConfig } from './config/hazardSandbox';
-import type { HazardSnapshot } from './modules/hazards';
-import { healthSandboxConfig } from './config/healthSandbox';
-import { descentSandboxConfig } from './config/descentSandbox';
-import type { CameraSnapshot } from './modules/camera';
-import { movementSandboxConfig } from './config/movementSandbox';
 import { playerConfig } from './config/player';
-import type { PlayerSnapshot } from './modules/player';
 import { sandboxConfig } from './config/sandbox';
 import { GameRuntime } from './core';
-import type { RuntimeFrame } from './core';
 import { viewportConfig } from './config/viewport';
 import { createBrowserViewportSource, ViewportManager } from './modules/viewport';
 import type { ViewportMetrics } from './modules/viewport';
 import { GamepadAdapter, InputManager, KeyboardAdapter, TouchAdapter } from './modules/input';
-import type { InputSnapshot } from './modules/input';
 import { createBrowserLifecycleSource, LifecycleManager } from './platform/lifecycle';
 import type { LifecycleSnapshot } from './platform/lifecycle';
+import { DiagnosticsPanel } from './app/diagnosticsPanel';
+import { resolveGameMode } from './app/modeRouter';
 import './styles/global.css';
 
 const status = document.querySelector<HTMLParagraphElement>('#status');
@@ -72,132 +59,14 @@ const markerElement = markerState;
 const viewportElement = viewportState;
 const inputButtons = [...inputControls.querySelectorAll<HTMLButtonElement>('button')];
 
-function renderInput(snapshot: InputSnapshot): void {
-  inputStatus.dataset.moveX = String(snapshot.moveX);
-  const held: string[] = [];
-  for (const [action, state] of Object.entries(snapshot.actions)) {
-    const button = inputButtons.find((item) => item.dataset.inputAction === action);
-    if (button) button.dataset.held = String(state.held);
-    if (state.held) held.push(action);
-  }
-  const text = held.length ? `X: ${snapshot.moveX} · ${held.join(', ')}` : 'X: 0 · Sin acciones';
-  if (inputStatus.textContent !== text) inputStatus.textContent = text;
-}
-
-function renderFrame(frame: RuntimeFrame): void {
-  ticksElement.textContent = String(frame.ticks);
-  markerElement.dataset.x = String(frame.x);
-  markerElement.dataset.y = String(frame.y);
-  markerElement.dataset.jump = String(frame.jumpActive);
-  const text = `Marcador: ${frame.x.toFixed(1)}, ${frame.y.toFixed(1)}`;
-  if (markerElement.textContent !== text) markerElement.textContent = text;
-}
-
-function renderPlayer(snapshot: PlayerSnapshot, ticks: number): void {
-  ticksElement.textContent = String(ticks);
-  markerElement.dataset.x = String(snapshot.x);
-  markerElement.dataset.y = String(snapshot.y);
-  markerElement.dataset.vx = String(snapshot.velocityX);
-  markerElement.dataset.vy = String(snapshot.velocityY);
-  markerElement.dataset.grounded = String(snapshot.grounded);
-  markerElement.dataset.left = String(snapshot.touchingLeft);
-  markerElement.dataset.right = String(snapshot.touchingRight);
-  markerElement.dataset.ceiling = String(snapshot.touchingCeiling);
-  if (snapshot.touchingCeiling) markerElement.dataset.ceilingHit = 'true';
-  markerElement.dataset.state = snapshot.state;
-  markerElement.dataset.wallSliding = String(snapshot.wallSliding ?? false);
-  markerElement.dataset.wallJumping = String(snapshot.wallJumping ?? false);
-  if (snapshot.wallGripRemainingMs !== undefined) {
-    markerElement.dataset.wallGripMs = String(snapshot.wallGripRemainingMs);
-  }
-  markerElement.dataset.jump = String(snapshot.state === 'jumping');
-  const position = `X ${snapshot.x.toFixed(1)} · Y ${snapshot.y.toFixed(1)}`;
-  const velocity = `VX ${snapshot.velocityX.toFixed(0)} · VY ${snapshot.velocityY.toFixed(0)}`;
-  const state = snapshot.wallSliding ? 'wall slide' : snapshot.state;
-  const grip = snapshot.wallGripRemainingMs;
-  const stamina = grip === undefined ? '' : ` · Agarre ${Math.ceil(grip)} ms`;
-  markerElement.textContent = `${position} · ${velocity} · ${state}${stamina}`;
-  const previousMax = Number(markerElement.dataset.maxFallVy ?? 0);
-  markerElement.dataset.maxFallVy = String(Math.max(previousMax, snapshot.velocityY));
-}
-
-function renderCamera(snapshot: CameraSnapshot): void {
-  markerElement.dataset.cameraY = String(snapshot.scrollY);
-  markerElement.dataset.cameraMaxY = String(snapshot.maxScrollY);
-  markerElement.dataset.screenY = String(snapshot.targetScreenY);
-  const cameraLabel = document.querySelector<HTMLElement>('#camera-state');
-  if (cameraLabel) {
-    cameraLabel.hidden = false;
-    const depth = snapshot.scrollY.toFixed(0);
-    cameraLabel.textContent = `Cámara: ${depth} / ${snapshot.maxScrollY} px`;
-  }
-}
-
-function renderCombat(snapshot: CombatSnapshot): void {
-  markerElement.dataset.stompCount = String(snapshot.stompCount);
-  markerElement.dataset.activeTargets = String(snapshot.activeIds.length);
-  const label = document.querySelector<HTMLElement>('#combat-state');
-  if (label) {
-    label.hidden = false;
-    label.textContent = `Stomp: ${snapshot.stompCount} · Objetivos: ${snapshot.activeIds.length}`;
-  }
-}
-
-function renderHealth(snapshot: HealthSnapshot): void {
-  markerElement.dataset.hearts = String(snapshot.hearts);
-  markerElement.dataset.maxHearts = String(snapshot.maxHearts);
-  markerElement.dataset.invulnerabilityMs = String(snapshot.invulnerabilityRemainingMs);
-  markerElement.dataset.dead = String(snapshot.dead);
-  const label = document.querySelector<HTMLElement>('#health-state');
-  if (label) {
-    label.hidden = false;
-    const hearts = '♥'.repeat(snapshot.hearts) + '♡'.repeat(snapshot.maxHearts - snapshot.hearts);
-    label.textContent = snapshot.dead
-      ? `${hearts} · Sin vida`
-      : `${hearts} · ${snapshot.hearts}/${snapshot.maxHearts}`;
-  }
-}
-
-function renderEnemies(snapshots: readonly EnemySnapshot[]): void {
-  const patrol = snapshots.find((enemy) => enemy.id === 'ledge-patrol');
-  markerElement.dataset.patrolCount = String(snapshots.length);
-  if (patrol) {
-    markerElement.dataset.patrolX = String(patrol.x);
-    markerElement.dataset.patrolDirection = String(patrol.direction);
-  }
-  const label = document.querySelector<HTMLElement>('#enemy-state');
-  if (label) {
-    label.hidden = false;
-    label.textContent = `Patrullas activas: ${snapshots.length}`;
-  }
-}
-
-function renderHazards(snapshots: readonly HazardSnapshot[]): void {
-  const steam = snapshots.find((hazard) => hazard.id === 'steam');
-  if (!steam) return;
-  markerElement.dataset.steamPhase = steam.phase;
-  markerElement.dataset.steamRemainingMs = String(steam.remainingMs ?? 0);
-  const label = document.querySelector<HTMLElement>('#hazard-state');
-  if (label) {
-    label.hidden = false;
-    const phases = { warning: 'Aviso', active: 'Activo', rest: 'Reposo' };
-    label.textContent = `Vapor: ${phases[steam.phase]}`;
-  }
-}
-
-function renderRun(snapshot: RunSnapshot): void {
-  markerElement.dataset.runStatus = snapshot.status;
-  const label = document.querySelector<HTMLElement>('#run-state');
-  if (label) {
-    label.hidden = false;
-    const labels = {
-      running: 'Objetivo: alcanzá la salida verde al fondo',
-      completed: 'Recorrido completado',
-      failed: 'Recorrido fallido',
-    };
-    label.textContent = labels[snapshot.status];
-  }
-}
+const panel = new DiagnosticsPanel({
+  inputStatus,
+  inputButtons,
+  ticks: ticksElement,
+  marker: markerElement,
+  viewport: viewportElement,
+});
+const renderInput = panel.renderInput.bind(panel);
 
 function fail(): void {
   statusElement.dataset.state = 'error';
@@ -211,9 +80,7 @@ function applyViewport(metrics: ViewportMetrics): void {
   gameSurface.dataset.orientation = metrics.orientation;
   gameSurface.dataset.dpr = String(metrics.devicePixelRatio);
   gameSurface.dataset.scaleMode = metrics.mode;
-  const { width, height } = metrics.logicalSize;
-  viewportElement.textContent = `${width}×${height} · ${metrics.factor.toFixed(2)}x · DPR ${metrics.devicePixelRatio}`;
-  viewportElement.dataset.orientation = metrics.orientation;
+  panel.renderViewport(metrics);
 }
 
 const handleRetry = () => window.location.reload();
@@ -258,34 +125,9 @@ async function bootstrap(): Promise<void> {
     const { IntegrationSandboxScene } = await import('./scenes/IntegrationSandboxScene');
     if (disposed) return;
 
-    const mode = new URLSearchParams(window.location.search).get('mode');
-    const rootCave = mode === 'level1';
-    const slice = mode === 'slice' || rootCave;
+    const mode = resolveGameMode(window.location.search);
+    const { rootCave, slice, descent, enemies, hazards, health, combat, movement, layout } = mode;
     document.body.dataset.rootCave = String(rootCave);
-    const descent = mode === 'descent' || slice;
-    const enemies = mode === 'enemies' || slice;
-    const hazards = mode === 'hazards' || slice;
-    const health = mode === 'health' || enemies || hazards;
-    const combat = mode === 'combat' || health;
-    const movement = mode === 'movement' || descent || combat;
-    const layouts = {
-      level1: verticalSliceConfig,
-      slice: verticalSliceConfig,
-      hazards: hazardSandboxConfig,
-      enemies: enemySandboxConfig,
-      health: healthSandboxConfig,
-      combat: combatSandboxConfig,
-      descent: descentSandboxConfig,
-    };
-    const isLayout =
-      mode === 'level1' ||
-      mode === 'slice' ||
-      mode === 'hazards' ||
-      mode === 'enemies' ||
-      mode === 'health' ||
-      mode === 'combat' ||
-      mode === 'descent';
-    const layout = isLayout ? layouts[mode] : movementSandboxConfig;
     const movementModule = movement ? await import('./scenes/MovementSandboxScene') : null;
     if (disposed) return;
     const renderScale = rootCave ? ROOT_CAVE_RENDER_SCALE : 1;
@@ -379,42 +221,25 @@ async function bootstrap(): Promise<void> {
     const onReady = () => {
       if (disposed) return;
       statusElement.dataset.state = 'ready';
-      if (rootCave) {
-        statusElement.textContent = 'Nivel 1 · Cavernas de raíces';
-      } else if (slice) {
-        statusElement.textContent = 'Vertical Slice 4.1 · recorrido técnico';
-      } else if (hazards) {
-        statusElement.textContent = 'Hazard Sandbox 3.4 · peligros';
-      } else if (enemies) {
-        statusElement.textContent = 'Enemy Sandbox 3.3 · patrullaje';
-      } else if (health) {
-        statusElement.textContent = 'Combat Sandbox 3.2 · salud y daño';
-      } else if (combat) {
-        statusElement.textContent = 'Combat Sandbox 3.1 · stomp';
-      } else if (descent) {
-        statusElement.textContent = 'Descent Sandbox · cámara vertical';
-      } else if (movement) {
-        statusElement.textContent = 'Movement Sandbox 2.3.2 · resistencia de agarre';
-      } else {
-        statusElement.textContent = 'Motor gráfico listo · prueba técnica';
-      }
+      statusElement.textContent = mode.statusLabel;
       window.clearTimeout(timeout);
       runtime.start();
     };
 
     let scene: import('phaser').Scene;
     if (movementModule) {
-      const movementScene = new movementModule.MovementSandboxScene(
+      const movementScene = new movementModule.MovementSandboxScene({
         runtime,
-        playerConfig,
-        onReady,
-        renderPlayer,
+        config: playerConfig,
         layout,
-        descent ? renderCamera : undefined,
-        combat ? renderCombat : undefined,
-        health
+        showRootCave: rootCave,
+        onReady,
+        onFrame: (snapshot, ticks) => panel.renderPlayer(snapshot, ticks),
+        onCamera: descent ? (snapshot) => panel.renderCamera(snapshot) : undefined,
+        onCombat: combat ? (snapshot) => panel.renderCombat(snapshot) : undefined,
+        onHealth: health
           ? (snapshot) => {
-              renderHealth(snapshot);
+              panel.renderHealth(snapshot);
               if (snapshot.dead && !gameOver) {
                 gameOver = true;
                 retryButton.textContent = 'Reiniciar prueba';
@@ -423,11 +248,11 @@ async function bootstrap(): Promise<void> {
               }
             }
           : undefined,
-        enemies ? renderEnemies : undefined,
-        hazards ? renderHazards : undefined,
-        slice
+        onEnemies: enemies ? (snapshots) => panel.renderEnemies(snapshots) : undefined,
+        onHazards: hazards ? (snapshots) => panel.renderHazards(snapshots) : undefined,
+        onRun: slice
           ? (snapshot) => {
-              renderRun(snapshot);
+              panel.renderRun(snapshot);
               if (snapshot.status === 'completed' && !runComplete) {
                 runComplete = true;
                 retryButton.textContent = 'Volver a jugar';
@@ -436,8 +261,7 @@ async function bootstrap(): Promise<void> {
               }
             }
           : undefined,
-        rootCave,
-      );
+      });
       resetMovementClock = () => movementScene.resetClock();
       scene = movementScene;
     } else {
@@ -446,7 +270,7 @@ async function bootstrap(): Promise<void> {
         initialMetrics.logicalSize,
         sandboxConfig,
         onReady,
-        renderFrame,
+        (frame) => panel.renderFrame(frame),
       );
     }
 
