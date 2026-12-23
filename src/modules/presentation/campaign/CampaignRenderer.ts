@@ -11,6 +11,10 @@ import {
   ROOT_CAVE_RENDER_SCALE,
   selectElioFrame,
 } from '../RootCaveAssets';
+import { bakeTexture } from '../art/caveTextures';
+import { paintSection } from './terrainArt';
+import { worldArt } from './worldArt';
+import type { WorldArt } from './worldArt';
 
 const S = ROOT_CAVE_RENDER_SCALE;
 
@@ -58,6 +62,8 @@ export class CampaignRenderer {
   private readonly dark: Phaser.GameObjects.Graphics;
   private readonly glow: Phaser.GameObjects.Graphics;
   private readonly elio: Phaser.GameObjects.Image;
+  private readonly art: WorldArt;
+  private readonly backdrop: Phaser.GameObjects.Image;
 
   static preload(scene: Phaser.Scene): void {
     if (scene.textures.exists(ELIO_ATLAS_KEY)) return;
@@ -74,6 +80,22 @@ export class CampaignRenderer {
     private readonly theme: WorldTheme,
     private readonly config: PlayerConfig,
   ) {
+    this.art = worldArt(layout.worldIndex);
+    const key = bakeTexture(
+      scene,
+      `campaign.section.${layout.id}`,
+      layout.width * S,
+      layout.height * S,
+      (pen) =>
+        paintSection(
+          pen,
+          layout.rows,
+          CELL,
+          this.art,
+          layout.worldIndex * 31 + layout.sectionIndex + 7,
+        ),
+    );
+    this.backdrop = scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(-11);
     this.terrain = scene.add.graphics().setDepth(-10).setScale(S);
     this.actors = scene.add.graphics().setDepth(10).setScale(S);
     this.dark = scene.add.graphics().setDepth(30).setScale(S);
@@ -84,26 +106,6 @@ export class CampaignRenderer {
 
   private drawTerrain(): void {
     const g = this.terrain;
-    const { width, height, rows } = this.layout;
-    for (let y = 0; y < height; y += 64) {
-      g.fillStyle((y / 64) % 2 === 0 ? this.theme.background : this.theme.backgroundAlt);
-      g.fillRect(0, y, width, 64);
-    }
-    for (const solid of this.layout.solids) {
-      g.fillStyle(this.theme.solid);
-      g.fillRect(solid.x, solid.y, solid.width, solid.height);
-    }
-    // Lit top edge wherever air sits on rock.
-    g.fillStyle(this.theme.solidTop);
-    rows.forEach((line, row) => {
-      for (let col = 0; col < line.length; col += 1) {
-        const solid = line[col] === '#' || line[col] === 'c';
-        const above = rows[row - 1]?.[col];
-        if (solid && above !== undefined && above !== '#' && above !== 'c') {
-          g.fillRect(col * CELL, row * CELL, CELL, 2);
-        }
-      }
-    });
     for (const dropper of this.layout.sparks) {
       g.fillStyle(0xffd078);
       g.fillRect(dropper.x - 2, dropper.y - 2, 4, 2);
@@ -307,6 +309,7 @@ export class CampaignRenderer {
   }
 
   dispose(): void {
+    this.backdrop.destroy();
     this.terrain.destroy();
     this.actors.destroy();
     this.dark.destroy();
