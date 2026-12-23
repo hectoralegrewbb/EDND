@@ -12,6 +12,9 @@ type Ramp = readonly [number, number, number, number];
 
 const ramps = {
   grub: [0x8a4f5e, 0xc9878a, 0xeab7a4, 0xfff0d8],
+  worm: [0x5e2a36, 0x9b4a5a, 0xd07a86, 0xf2b0b4],
+  bone: [0x5e4f4a, 0x8f7e78, 0xc4b1a3, 0xf1e2c8],
+  dirt: [0x2a1b24, 0x3d2833, 0x553741, 0x704a48],
   aphid: [0x2f5a2a, 0x4f8a36, 0x84b34c, 0xc6e27a],
   wasp: [0x6b3414, 0xd08a2a, 0xf5c04a, 0xfff0b0],
   waspDark: [0x1a1119, 0x2e2026, 0x463039, 0x5e4450],
@@ -100,6 +103,25 @@ const painters: Record<EnemyKind, Painter> = {
       );
     }
     eye(pen, b.x + b.w - 4, b.y + b.h - 2 * r + 2);
+  },
+  worm(pen, b, pose) {
+    // Earthworm rising out of a dirt mound; underground only the mound shows.
+    const cx = b.x + b.w / 2;
+    blob(pen, cx, b.y + b.h - 2, b.w / 2 + 3, 3, ramps.dirt);
+    if (pose === 'alt') {
+      pen.px(Math.round(cx) - 1, b.y + b.h - 5, ramps.worm[2]);
+      return;
+    }
+    const sway = pose === 'b' ? 1 : -1;
+    for (let y = b.y + b.h - 3; y > b.y + 2; y -= 1) {
+      const t = (b.y + b.h - y) / b.h;
+      const x = Math.round(cx + Math.sin(t * 4) * 2 * sway);
+      pen.rect(x - 2, y, 5, 1, (y + 40) % 4 === 0 ? ramps.worm[1] : ramps.worm[2]);
+      pen.px(x - 2, y, ramps.worm[3]);
+    }
+    blob(pen, cx + sway, b.y + 3, 3, 3, ramps.worm);
+    eye(pen, Math.round(cx + sway), b.y + 2);
+    blob(pen, cx, b.y + b.h - 2, b.w / 2 + 3, 2, ramps.dirt);
   },
   hopper(pen, b, pose) {
     // Green aphid with long legs and antennae.
@@ -368,9 +390,27 @@ function paintGhost(pen: PixelPen, b: Box, pose: EnemyPose, size: number): void 
   }
 }
 
+/** World 6 skin for the crawler: a fossil skull that shuffles on bone legs. */
+function paintSkull(pen: PixelPen, b: Box, pose: EnemyPose): void {
+  const s = step(pose);
+  blob(pen, b.x + b.w / 2, b.y + b.h / 2 + 1, b.w / 2, b.h / 2 - 1, ramps.bone);
+  pen.rect(b.x + b.w - 9, b.y + b.h / 2 - 2, 4, 3, ink);
+  pen.px(b.x + b.w - 8, b.y + b.h / 2 - 2, 0xff7a3c);
+  for (let i = 0; i < 4; i += 1) pen.px(b.x + b.w - 4 - i * 2, b.y + b.h - 4, ink);
+  for (let i = 0; i < 3; i += 1) {
+    groove(pen, b.x + 4 + i * 5, b.y + 3, b.x + 6 + i * 5, b.y + b.h / 2, ramps.bone[1]);
+    pen.rect(b.x + 4 + i * 7 + (i % 2 === s ? 1 : 0), b.y + b.h - 1, 2, 2, ramps.bone[1]);
+  }
+}
+
 /** Canvas size for a kind's sprite: its hitbox in art pixels plus padding. */
 export function spriteSize(width: number, height: number): { width: number; height: number } {
   return { width: width * 2 + SPRITE_PAD * 2 + 8, height: height * 2 + SPRITE_PAD * 2 + 8 };
+}
+
+/** Some kinds change look by world, like the crawler that is a skull in the ruins. */
+export function enemySkin(kind: EnemyKind, worldIndex: number): string {
+  return kind === 'crawler' && worldIndex === 5 ? 'skull' : kind;
 }
 
 export function drawEnemy(
@@ -379,8 +419,10 @@ export function drawEnemy(
   pose: EnemyPose,
   width: number,
   height: number,
+  skin: string = kind,
 ): void {
   const box: Box = { x: SPRITE_PAD + 4, y: SPRITE_PAD + 4, w: width * 2, h: height * 2 };
-  painters[kind](pen, box, pose);
+  if (skin === 'skull') paintSkull(pen, box, pose);
+  else painters[kind](pen, box, pose);
   if (!(pose === 'alt' && (kind === 'ethereal' || kind === 'wraithBoss'))) pen.outline(ink);
 }

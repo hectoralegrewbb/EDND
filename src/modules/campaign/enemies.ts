@@ -14,6 +14,7 @@ interface EnemyStats {
 
 export const enemyStats: Record<EnemyKind, EnemyStats> = {
   crawler: { width: 12, height: 8, hp: 1, speed: 20 },
+  worm: { width: 8, height: 12, hp: 1, speed: 0 },
   hopper: { width: 12, height: 10, hp: 1, speed: 22 },
   flyer: { width: 10, height: 8, hp: 1, speed: 30 },
   chaser: { width: 12, height: 10, hp: 1, speed: 22, chase: 48 },
@@ -111,6 +112,8 @@ export function createEnemy(spawn: EnemySpawn): EnemyState {
 export function isTangible(enemy: EnemyState): boolean {
   if (enemy.mode === 'dead') return false;
   if (enemy.kind === 'ethereal') return enemy.clockMs % 3000 < 1700;
+  // Worms pop out of the ground for a while, then dig back in.
+  if (enemy.kind === 'worm') return (enemy.clockMs + enemy.homeX * 37) % 2600 < 1400;
   if (enemy.kind === 'wraithBoss') return enemy.clockMs % 3200 < 1800;
   return true;
 }

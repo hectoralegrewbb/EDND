@@ -4,6 +4,7 @@ import { CELL, SECTION_COLUMNS } from './CampaignTypes';
 import type {
   ColumnHazardKind,
   TimedLook,
+  WallJetKind,
   EnemyKind,
   EnemySpawn,
   FloorHazard,
@@ -93,41 +94,67 @@ export function worldFor(step: CampaignStep): WorldDef {
   return step.worldIndex < 0 ? prologueWorld : (worlds[step.worldIndex] ?? prologueWorld);
 }
 
+const wallJets: Record<
+  WallJetKind,
+  { cells: number; warningMs: number; activeMs: number; restMs: number; gap: number; max: number }
+> = {
+  // The dragon's breath crosses the whole shaft.
+  breath: {
+    cells: SECTION_COLUMNS - 2,
+    warningMs: 1400,
+    activeMs: 900,
+    restMs: 3000,
+    gap: 11,
+    max: 4,
+  },
+  steamJet: { cells: 6, warningMs: 1000, activeMs: 1200, restMs: 1800, gap: 7, max: 5 },
+  flameJet: { cells: 6, warningMs: 1000, activeMs: 1000, restMs: 2200, gap: 8, max: 4 },
+};
+
 /**
- * World 7: the dragon bursts out of a side wall and breathes fire across the
- * shaft. Rows are picked where the shaft is mostly open so the flame can be
- * waited out above or below; sides alternate and there are at most four.
+ * Jets out of a side wall across the shaft. Rows are picked where the shaft is
+ * mostly open, so the jet can be waited out above or below; sides alternate.
  */
-function addDragonBreaths(
+function addWallJets(
+  kind: WallJetKind,
   rows: readonly string[],
   safeRows: number,
   random: () => number,
   nextId: (prefix: string) => string,
   out: (HazardConfig & { look: TimedLook })[],
 ): void {
-  let last = safeRows - 10;
+  const spec = wallJets[kind];
+  let last = safeRows - spec.gap;
   let side = random() < 0.5 ? 0 : 1;
+  let placed = 0;
   rows.forEach((line, row) => {
-    if (out.filter((h) => h.look !== 'flame').length >= 4) return;
-    if (row < safeRows || row > rows.length - 6 || row - last < 11) return;
+    if (placed >= spec.max) return;
+    if (row < safeRows || row > rows.length - 6 || row - last < spec.gap) return;
     if (line[0] !== '#' || line[SECTION_COLUMNS - 1] !== '#') return;
-    const open = [...line.slice(1, -1)].filter((c) => c !== '#' && c !== 'c' && c !== 'k').length;
-    const nextOpen = [...(rows[row + 1] ?? '').slice(1, -1)].filter((c) => c === '.').length;
-    if (open < 15 || nextOpen < 10) return;
+    const next = side === 0 ? 1 : 0;
+    // The cells the jet crosses must be open, and so must the row below it.
+    const span = next === 0 ? line.slice(1, 1 + spec.cells) : line.slice(-1 - spec.cells, -1);
+    if ([...span].some((c) => c === '#' || c === 'c' || c === 'k' || c === 'X')) return;
+    const below = rows[row + 1] ?? '';
+    const belowSpan =
+      next === 0 ? below.slice(1, 1 + spec.cells) : below.slice(-1 - spec.cells, -1);
+    if ([...belowSpan].filter((c) => c === '#').length > spec.cells / 2) return;
     last = row;
-    side = 1 - side;
+    side = next;
+    placed += 1;
+    const width = spec.cells * CELL;
     out.push({
-      id: nextId('breath'),
+      id: nextId(kind),
       kind: 'timed',
-      look: side === 0 ? 'breathLeft' : 'breathRight',
-      x: CELL,
+      look: `${kind}${side === 0 ? 'Left' : 'Right'}`,
+      x: side === 0 ? CELL : (SECTION_COLUMNS - 1) * CELL - width,
       y: row * CELL + 1,
-      width: (SECTION_COLUMNS - 2) * CELL,
+      width,
       height: CELL - 2,
       damage: 1,
-      warningMs: 1400,
-      activeMs: 900,
-      restMs: 3000 + Math.floor(random() * 1200),
+      warningMs: spec.warningMs,
+      activeMs: spec.activeMs,
+      restMs: spec.restMs + Math.floor(random() * 1200),
     });
   });
 }
@@ -336,7 +363,7 @@ export function buildSection(step: CampaignStep, collected: ReadonlySet<string> 
     gateCells.push(gates);
   });
 
-  if (world.wallDragon) addDragonBreaths(rows, safeRows, random, nextId, timedHazards);
+  if (world.wallJet) addWallJets(world.wallJet, rows, safeRows, random, nextId, timedHazards);
 
   const exit = exitCells.length
     ? {

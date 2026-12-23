@@ -211,6 +211,7 @@ export class CampaignScene extends Phaser.Scene {
       default:
         break;
     }
+    this.view?.effect(event);
     this.hooks.onEvent(event);
   }
 

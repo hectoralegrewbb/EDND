@@ -193,16 +193,36 @@ export class PropLayer {
     sim.hazards.forEach((hazard, i) => {
       const snap = snapshots[i];
       if (!snap) return;
-      if (hazard.look === 'breathLeft' || hazard.look === 'breathRight') {
-        this.drawBreath(hazard.look === 'breathLeft' ? -1 : 1, snap, ticks);
-      } else {
-        this.drawColumn(hazard.look, snap, ticks);
+      const jet = /^(breath|steamJet|flameJet)(Left|Right)$/.exec(hazard.look);
+      if (!jet) {
+        this.drawColumn(hazard.look as ColumnHazardKind, snap, ticks);
+        return;
       }
+      const side = jet[2] === 'Left' ? -1 : 1;
+      if (jet[1] === 'breath') this.drawBreath(side, snap, ticks);
+      else this.drawJet(jet[1] === 'steamJet' ? steamRamp : this.flameRamp, side, snap, ticks);
     });
+    const cocoons = this.art.backStyle === 'stalactites';
     for (const dropper of this.layout.sparks) {
-      // Where drops form: a bulge of glowing rock in the ceiling.
       const x = Math.round(dropper.x * s);
       const y = Math.round(dropper.y * s) - 4;
+      if (cocoons) {
+        // A glowing cocoon hanging on a thread: it drips light goo.
+        const target = this.dark ? glow : g;
+        const sway = Math.floor((ticks + x) / 40) % 2;
+        target.fillStyle(this.art.top[1] ?? ink);
+        target.fillRect(x, y + 4, 1, 6);
+        target.fillStyle(ink);
+        target.fillRect(x - 3 + sway, y + 9, 8, 14);
+        target.fillStyle(this.art.top[2] ?? ink);
+        target.fillRect(x - 2 + sway, y + 10, 6, 12);
+        target.fillStyle(this.art.top[3] ?? ink);
+        for (let r = 0; r < 3; r += 1) target.fillRect(x - 2 + sway, y + 12 + r * 4, 6, 1);
+        target.fillStyle(this.art.top[4] ?? ink);
+        target.fillRect(x - 1 + sway, y + 11, 2, 2);
+        continue;
+      }
+      // Where drops form: a bulge of glowing rock in the ceiling.
       g.fillStyle(this.flameRamp[1] ?? ink);
       g.fillRect(x - 3, y, 6, 2);
       g.fillStyle(this.flameRamp[2] ?? ink);
@@ -213,7 +233,14 @@ export class PropLayer {
       const y = Math.round(shot.y * s);
       const target = this.dark ? glow : g;
       if (shot.kind === 'spark') {
-        if (this.art.backStyle === 'blueCave') {
+        if (cocoons) {
+          target.fillStyle(ink);
+          target.fillRect(x - 1, y - 1, 6, 8);
+          target.fillStyle(this.art.top[3] ?? ink);
+          target.fillRect(x, y, 4, 6);
+          target.fillStyle(this.art.top[4] ?? ink);
+          target.fillRect(x + 1, y + 1, 2, 2);
+        } else if (this.art.backStyle === 'blueCave') {
           // A falling chunk of rock.
           target.fillStyle(ink);
           target.fillRect(x - 1, y - 1, 8, 8);
@@ -381,6 +408,58 @@ export class PropLayer {
       flameTarget.fillRect(x, top + 2, 4, Math.max(2, thick - 4));
       flameTarget.fillStyle(blueRamp[3]);
       flameTarget.fillRect(x, top + Math.floor(thick / 2) - 1, 4, 2);
+    }
+  }
+
+  /** A pipe in the side wall that blows steam or flame across part of the shaft. */
+  private drawJet(
+    ramp: readonly number[],
+    side: -1 | 1,
+    hazard: { x: number; y: number; width: number; height: number; phase: string },
+    ticks: number,
+  ): void {
+    const s = this.s;
+    const g = this.fine;
+    const target = this.dark ? this.fineGlow : this.fine;
+    const wall = CELL * s;
+    const shaftRight = this.layout.width * s - wall;
+    const rowY = Math.round(hazard.y * s);
+    const bandH = Math.round(hazard.height * s);
+    // The nozzle: a metal collar sticking out of the rock.
+    const nx = side < 0 ? wall - 2 : shaftRight - 8;
+    g.fillStyle(ink);
+    g.fillRect(nx - 1, rowY - 3, 11, bandH + 6);
+    g.fillStyle(steamRamp[1]);
+    g.fillRect(nx, rowY - 2, 9, bandH + 4);
+    g.fillStyle(steamRamp[3]);
+    g.fillRect(nx + 1, rowY - 2, 7, 2);
+    g.fillStyle(steamRamp[0]);
+    g.fillRect(side < 0 ? nx + 7 : nx, rowY, 2, bandH);
+    const mouth = side < 0 ? nx + 9 : nx;
+    if (hazard.phase === 'warning') {
+      for (let i = 0; i < 3; i += 1) {
+        const drift = (ticks + i * 9) % 20;
+        target.fillStyle(ramp[2] ?? ink);
+        target.fillRect(mouth + side * -1 * (2 + drift), rowY + 2 + ((i * 5) % bandH), 2, 2);
+      }
+      return;
+    }
+    if (hazard.phase !== 'active') return;
+    const length = Math.round(hazard.width * s) - 8;
+    for (let d = 0; d < length; d += 4) {
+      const x = side < 0 ? mouth + d : mouth - d - 4;
+      const t = d / length;
+      const wave = Math.round(Math.sin((d + ticks * 5) / 9) * 2);
+      const thick = Math.max(4, Math.round(bandH * (0.6 + t * 0.6)) - (t > 0.85 ? 4 : 0));
+      const top = rowY + Math.round((bandH - thick) / 2) + wave;
+      target.fillStyle(ramp[1] ?? ink);
+      target.fillRect(x, top, 4, thick);
+      target.fillStyle(ramp[2] ?? ink);
+      target.fillRect(x, top + 1, 4, Math.max(2, thick - 3));
+      if (t < 0.6) {
+        target.fillStyle(ramp[3] ?? ink);
+        target.fillRect(x, top + Math.floor(thick / 2) - 1, 4, 2);
+      }
     }
   }
 

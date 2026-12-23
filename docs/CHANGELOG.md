@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — Gráficos (rama graficos)
+
+- Arte a la densidad de Elio (2 píxeles de arte por unidad) siguiendo los concept de Hector: fondo y roca horneados por sección con paleta y vegetación de cada mundo (`presentation/campaign/terrainArt.ts`, `worldArt.ts`), panal en Penumbra.
+- Enemigos y jefes dibujados con dos cuadros y poses de caparazón, ardiendo, cansado y translúcido (`enemyArt.ts`); el gusano del mundo 1 es nuevo y el reptador se ve como cráneo en Ruinas.
+- Recolectables, salida, gato, roca que se desmorona, rejas, pinches, rejillas, lava animada, columnas, gotas de lava, rocas que caen y capullos que gotean luz (`propArt.ts`, `propLayer.ts`).
+- Oscuridad con tramado de píxeles opacos y agujero de luz, solo en Oscuridad (`darknessLayer.ts`).
+- Chorros desde las paredes: vapor (mundo 4), llamas (mundo 5) y el dragón que rompe la pared y escupe fuego azul a lo ancho del pozo (mundo 7), pedido de Hector.
+- Efectos de píxeles: polvo al caer, chispas al pisar (más con combo), astillas al recibir daño y brillos al juntar (`fxLayer.ts`).
+- Mundo 3 sin perseguidores ni voladores (solo babosas y larvas, como el concept); mundo 4 con vapor en vez de gas.
+
 ## 2026-12-23 — HUD y UI/UX
 
 - Fuente pixel reciclada de Iluminary (`presentation/ui/pixelFont.ts`) con ♥, · y el cascabel; todo texto de menús, tarjetas y HUD se dibuja con ella (`pixelText.ts`), con copia oculta para lectores de pantalla.

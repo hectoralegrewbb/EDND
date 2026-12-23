@@ -13,6 +13,7 @@ export interface Rect {
 
 export type EnemyKind =
   | 'crawler'
+  | 'worm'
   | 'hopper'
   | 'flyer'
   | 'chaser'
@@ -30,7 +31,8 @@ export type EnemyKind =
 export type FloorHazardKind = 'spikes' | 'lava' | 'blueLava';
 export type ColumnHazardKind = 'steam' | 'gas' | 'flame';
 /** Timed hazards: columns from the floor, or the dragon breathing out of a side wall. */
-export type TimedLook = ColumnHazardKind | 'breathLeft' | 'breathRight';
+export type WallJetKind = 'breath' | 'steamJet' | 'flameJet';
+export type TimedLook = ColumnHazardKind | `${WallJetKind}${'Left' | 'Right'}`;
 export type PickupKind = 'heart' | 'heartContainer' | 'firefly' | 'bell';
 
 export interface EnemySpawn {
@@ -106,8 +108,11 @@ export interface WorldDef {
   readonly floorHazard: FloorHazardKind;
   readonly columnHazard: ColumnHazardKind | undefined;
   readonly sparks: boolean;
-  /** The dragon smashes through the side walls and breathes across the shaft. */
-  readonly wallDragon?: boolean;
+  /**
+   * Something blows across the shaft from a side wall: the dragon's breath
+   * (world 7), or steam and flame from pipes (worlds 4 and 5).
+   */
+  readonly wallJet?: WallJetKind;
   readonly crumbles: boolean;
   readonly fireflies: boolean;
   readonly boss: EnemyKind | undefined;

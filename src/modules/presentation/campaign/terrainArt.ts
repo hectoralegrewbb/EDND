@@ -208,6 +208,28 @@ function paintRock(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void
   for (let i = 0; i < edges.length; i += 2) pen.px(edges[i] ?? 0, edges[i + 1] ?? 0, ink);
 }
 
+/** World 2: honeycomb on the back wall, like the concept art. */
+function paintHoneycomb(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void {
+  for (let i = 0; i < grid.height / 200; i += 1) {
+    const cx = Math.floor(hash2(i, 30, seed) * grid.width);
+    const cy = Math.floor(hash2(i, 31, seed) * grid.height);
+    const r = 9 + Math.floor(hash2(i, 32, seed) * 5);
+    for (let y = cy - r; y <= cy + r; y += 1) {
+      for (let x = cx - r; x <= cx + r; x += 1) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) continue;
+        const row = Math.floor((y - cy + 40) / 5);
+        const col = Math.floor((x - cx + 40 + (row % 2) * 3) / 6);
+        const lx = (x - cx + 40 + (row % 2) * 3) % 6;
+        const ly = (y - cy + 40) % 5;
+        const wallPx = lx === 0 || ly === 0;
+        const filled = hash2(col, row, seed + 9) > 0.35;
+        // On the back wall, so one step darker than the fungus on the ledges.
+        pen.px(x, y, wallPx ? at(art.top, 0) : filled ? at(art.top, ly === 1 ? 2 : 1) : ink);
+      }
+    }
+  }
+}
+
 type Mark = (x: number, y: number, color: number) => void;
 
 function paintTop(art: WorldArt, x: number, y: number, r: number, mark: Mark, seed: number): void {
@@ -308,5 +330,6 @@ export function paintSection(
 ): void {
   const grid = buildGrid(rows, cellUnits * ART_PER_UNIT);
   paintBack(pen, art, seed);
+  if (art.topStyle === 'fungus') paintHoneycomb(pen, grid, art, seed);
   paintRock(pen, grid, art, seed);
 }
