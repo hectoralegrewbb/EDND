@@ -17,6 +17,8 @@ import { DarknessLayer } from './darknessLayer';
 import { FxLayer } from './fxLayer';
 import { PropLayer } from './propLayer';
 import { AmbientLayer } from './ambientLayer';
+import { CritterLayer } from './critterLayer';
+import { DecorLayer } from './decorLayer';
 import { paintForeLayer, paintMidLayer } from './depthArt';
 import { paintFarLayer, paintTerrainLayer } from './terrainArt';
 import type { PixelPen } from '../art/pixelPen';
@@ -51,6 +53,8 @@ export class CampaignRenderer {
   private readonly layers: Phaser.GameObjects.Image[];
   private readonly fore: Phaser.GameObjects.TileSprite;
   private readonly ambient: AmbientLayer;
+  private readonly decor: DecorLayer;
+  private readonly critters: CritterLayer;
   private readonly enemySprites = new Map<string, Phaser.GameObjects.Image>();
 
   static preload(scene: Phaser.Scene): void {
@@ -107,6 +111,17 @@ export class CampaignRenderer {
     this.elio = scene.add.image(0, 0, ELIO_ATLAS_KEY, 0).setOrigin(0.5, 1).setDepth(20);
     this.fx = new FxLayer(scene, 34);
     this.ambient = new AmbientLayer(scene, this.art, theme.darkness > 0.5 ? 33 : 15);
+    const dark = theme.darkness > 0.5;
+    this.decor = new DecorLayer(
+      scene,
+      layout.rows,
+      this.art,
+      layout.worldIndex,
+      CELL * S,
+      seed,
+      dark,
+    );
+    this.critters = new CritterLayer(scene, this.art, layout.worldIndex, width, dark, seed);
   }
 
   /** Effects for things the simulation reports. */
@@ -205,6 +220,8 @@ export class CampaignRenderer {
     this.fallSpeed = me.velocityY;
     this.fx.update();
     this.ambient.update(ticks);
+    this.decor.update(ticks);
+    this.critters.update(ticks);
     this.fore.setTilePosition(0, Math.round(this.scene.cameras.main.scrollY * 1.2));
     const alive = new Set<string>();
     for (const enemy of sim.enemies) {
@@ -235,6 +252,8 @@ export class CampaignRenderer {
     for (const image of this.layers) image.destroy();
     this.fore.destroy();
     this.ambient.dispose();
+    this.decor.dispose();
+    this.critters.dispose();
     for (const sprite of this.enemySprites.values()) sprite.destroy();
     this.enemySprites.clear();
     this.actors.destroy();
