@@ -1,3 +1,5 @@
+export { checkTraversal, findNarrowGaps } from './levelCheck';
+export type { NarrowGap, TraversalReport } from './levelCheck';
 export { CampaignSim } from './CampaignSim';
 export type { CrumbleState, Projectile, SimEvent, PlayerStep } from './CampaignSim';
 export {

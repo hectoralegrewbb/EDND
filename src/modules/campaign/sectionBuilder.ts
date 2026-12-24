@@ -161,7 +161,7 @@ function addWallJets(
 
 /** Template rows for a step, before slots are resolved. */
 /** Middle chunks per section: each section is several screens long. */
-const SECTION_LENGTH = [11, 13, 15] as const;
+const SECTION_LENGTH = [9, 10, 11] as const;
 
 /**
  * The section's own chunk list, then more chunks from the same world, seeded,
@@ -197,7 +197,15 @@ export function sectionRows(step: CampaignStep): string[] {
   const ids: ChunkId[] = ['start', ...middle];
   if (last && world.boss) ids.push('bossArena');
   ids.push(last && finalWorld ? 'catRoom' : 'end');
-  return spaceOut(ids.flatMap((id) => [...chunks[id]]));
+  // Half the middle chunks are mirrored, so the same piece reads new from one section to the next.
+  const flip = seededRandom((world.index + 3) * 71 + step.sectionIndex * 29);
+  const fixed = new Set<ChunkId>(['start', 'end', 'catRoom', 'bossArena']);
+  return spaceOut(
+    ids.flatMap((id) => {
+      const rows = [...chunks[id]];
+      return !fixed.has(id) && flip() < 0.5 ? rows.map((row) => [...row].reverse().join('')) : rows;
+    }),
+  );
 }
 
 /** Air rows Elio needs above any floor to jump; a ledge closer than this is a bug. */

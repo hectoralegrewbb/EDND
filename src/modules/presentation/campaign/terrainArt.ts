@@ -135,35 +135,100 @@ function paintRock(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void
     deco[y * width + x] = 1;
   };
   const brick = art.topStyle === 'brick';
+  const CELL_PX = 16;
+  const cols = Math.ceil(width / CELL_PX);
+  const rowsN = Math.ceil(height / CELL_PX);
+  const cellSolid = (cx: number, cy: number) => isSolid(grid, cx * CELL_PX + 1, cy * CELL_PX + 1);
+  // Stone blocks one cell tall and one to three cells wide, so every ledge and
+  // wall reads as stacked stones with their own bevel instead of a flat band.
+  const blockStart = new Int16Array(cols * rowsN);
+  const blockEnd = new Int16Array(cols * rowsN);
+  for (let cy = 0; cy < rowsN; cy += 1) {
+    let cx = 0;
+    while (cx < cols) {
+      if (!cellSolid(cx, cy)) {
+        cx += 1;
+        continue;
+      }
+      const first = cx;
+      let length = 1 + Math.floor(hash2(cx, cy, seed + 31) * 3);
+      if (cx === 0 || cx === cols - 1) length = 1;
+      let last = cx;
+      while (
+        last + 1 < cols &&
+        last + 1 - first < length &&
+        cellSolid(last + 1, cy) &&
+        last + 1 !== cols - 1
+      )
+        last += 1;
+      for (let i = first; i <= last; i += 1) {
+        blockStart[cy * cols + i] = first;
+        blockEnd[cy * cols + i] = last + 1;
+      }
+      cx = last + 1;
+    }
+  }
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       if (!isSolid(grid, x, y)) continue;
-      let color: number;
-      if (brick) {
-        const row = Math.floor(y / 8);
-        const shift = row % 2 === 0 ? 0 : 8;
-        const mortar = y % 8 === 0 || (x + shift) % 16 === 0;
-        const tone = hash2(Math.floor((x + shift) / 16), row, seed) > 0.6 ? 3 : 2;
-        color = at(art.rock, mortar ? 1 : y % 8 === 1 ? tone + 1 : tone);
-      } else {
-        const v = valueNoise(x / 15, y / 9, seed) * 0.7 + valueNoise(x / 5, y / 5, seed + 2) * 0.25;
-        color = bandAt(art.rock.slice(1, 4), v, x, y);
-      }
-      // Volume: a lit top face, a shaded underside and darker sides, all
-      // outlined in ink; outer corners are cut so ledges read as chunky stone.
       const airUp = !isSolid(grid, x, y - 1);
       const airDown = !isSolid(grid, x, y + 1);
       const airLeft = !isSolid(grid, x - 1, y);
       const airRight = !isSolid(grid, x + 1, y);
+      // Outer corners are cut so ledges read as chunky stone.
       if ((airUp || airDown) && (airLeft || airRight)) continue;
-      const up = airDistance(grid, x, y, 0, -1, 5);
-      const down = airDistance(grid, x, y, 0, 1, 4);
-      const side = Math.min(airDistance(grid, x, y, -1, 0, 3), airDistance(grid, x, y, 1, 0, 3));
-      if (airUp || airDown || airLeft || airRight) color = ink;
-      else if (up <= 2) color = at(art.rock, 4);
-      else if (up <= 4) color = at(art.rock, 3);
-      else if (down <= 2) color = at(art.rock, 0);
-      else if (down <= 3 || side <= 2) color = at(art.rock, 1);
+      if (airUp || airDown || airLeft || airRight) {
+        pen.px(x, y, ink);
+        continue;
+      }
+      const cx = Math.floor(x / CELL_PX);
+      const cy = Math.floor(y / CELL_PX);
+      const ly = y - cy * CELL_PX;
+      const start = (blockStart[cy * cols + cx] ?? cx) * CELL_PX;
+      const end = (blockEnd[cy * cols + cx] ?? cx + 1) * CELL_PX;
+      const bx = x - start;
+      const bw = end - start;
+      const lid = !cellSolid(cx, cy - 1);
+      const base = !cellSolid(cx, cy + 1);
+      const v = valueNoise(x / 9, y / 7, seed) * 0.6 + valueNoise(x / 3, y / 3, seed + 2) * 0.4;
+      let color = bandAt(art.rock.slice(1, 4), v, x, y);
+      if (brick) {
+        const shift = cy % 2 === 0 ? 0 : 8;
+        const mortar = ly === 0 || ly === 8 || (x + shift + (ly >= 8 ? 8 : 0)) % 16 === 0;
+        if (mortar && !lid) color = at(art.rock, 1);
+      }
+      // The top of a ledge is a lit lid seen from above, with a dark lip under it.
+      if (lid && ly <= 5) {
+        color =
+          ly <= 1
+            ? at(art.rock, 4)
+            : ly <= 3
+              ? at(art.rock, 3)
+              : ly === 4
+                ? at(art.rock, 2)
+                : at(art.rock, 0);
+        if (ly <= 1 && bayer(x, y) < 0.25) color = at(art.rock, 3);
+      } else if (base && ly >= 13) {
+        color = ly === 13 ? at(art.rock, 1) : at(art.rock, 0);
+      } else if (
+        bx === 0 &&
+        start > 0 &&
+        cellSolid(cx - (cx * CELL_PX === start ? 1 : 0), cy) &&
+        x > 0
+      ) {
+        // Seam between two stones: a dark joint, lit on the right stone's edge.
+        color = at(art.rock, 0);
+      } else if (bx === 1) {
+        color = at(art.rock, 3);
+      } else if (bx === bw - 1) {
+        color = at(art.rock, 1);
+      } else if (!lid && ly === 0) {
+        color = at(art.rock, 0);
+      } else if (!lid && ly === 1) {
+        color = at(art.rock, 3);
+      } else if (ly === 15 && !base) {
+        color = at(art.rock, 1);
+      }
       pen.px(x, y, color);
     }
   }
@@ -217,17 +282,6 @@ function paintRock(pen: PixelPen, grid: Grid, art: WorldArt, seed: number): void
 
 /** World 2: honeycomb on the back wall, like the concept art. */
 /** Steps from (x, y) until air in a direction, up to max (max+1 when none). */
-function airDistance(
-  grid: Grid,
-  x: number,
-  y: number,
-  dx: number,
-  dy: number,
-  max: number,
-): number {
-  for (let d = 1; d <= max; d += 1) if (!isSolid(grid, x + dx * d, y + dy * d)) return d;
-  return max + 1;
-}
 
 /**
  * Under each ledge, a rounded belly of rock hangs a few pixels into the air:
