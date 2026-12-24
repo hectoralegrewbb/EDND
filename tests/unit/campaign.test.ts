@@ -360,3 +360,48 @@ describe('campaign save data', () => {
     });
   });
 });
+
+describe('enemy behaviour', () => {
+  const ctxAt = (playerX: number, playerY: number) => ({
+    playerX,
+    playerY,
+    stepMs: 16,
+    worldWidth: 160,
+    spawnFireball: () => undefined,
+  });
+
+  it('a chaser spots Elio, shows its tell, charges and ends up dizzy', () => {
+    const chaser = createEnemy({ id: 'c', kind: 'chaser', x: 60, y: 120, minX: 16, maxX: 150 });
+    chaser.cooldownMs = 0;
+    const modes = new Set<string>();
+    for (let i = 0; i < 200; i += 1) {
+      stepEnemy(chaser, ctxAt(120, 112));
+      modes.add(chaser.mode);
+    }
+    expect([...modes]).toEqual(expect.arrayContaining(['alert', 'charge', 'dizzy']));
+  });
+
+  it('a flyer dives at Elio below and climbs back home', () => {
+    const flyer = createEnemy({ id: 'f', kind: 'flyer', x: 80, y: 40, minX: 8, maxX: 152 });
+    flyer.cooldownMs = 0;
+    const modes = new Set<string>();
+    let lowest = flyer.y;
+    for (let i = 0; i < 300; i += 1) {
+      stepEnemy(flyer, ctxAt(flyer.x + 6, flyer.y + 60));
+      modes.add(flyer.mode);
+      lowest = Math.max(lowest, flyer.y);
+    }
+    expect([...modes]).toEqual(expect.arrayContaining(['alert', 'dive', 'return']));
+    expect(lowest).toBeGreaterThan(flyer.homeY + 20);
+  });
+
+  it('walkers pause at the end of their ledge before turning', () => {
+    const crawler = createEnemy({ id: 'w', kind: 'crawler', x: 30, y: 120, minX: 16, maxX: 64 });
+    const modes = new Set<string>();
+    for (let i = 0; i < 300; i += 1) {
+      stepEnemy(crawler, ctxAt(150, 20));
+      modes.add(crawler.mode);
+    }
+    expect(modes.has('idle')).toBe(true);
+  });
+});

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — Plataformas sin trabas, IA de enemigos y piedras con volumen (rama gameplay-plataformas)
+
+- Arreglo (reportado por Hector): todas las secciones tenían huecos de 1 y 2 casillas pegados a las paredes (piezas pitfall, ceiling y heartRoom), más angostos que Elio. Ahora todo hueco en un piso tiene 3 casillas o más.
+- `levelCheck.ts` recorre cada sección como Elio (2x3 casillas, caminar, caer con algo de control, saltos cortos) y la prueba falla si hay un hueco angosto, si no se llega a la salida o si queda un pozo sin salida.
+- Cuatro piezas nuevas (islas, columnas, escalones, repisas), la mitad de las piezas del medio se espejan y las secciones son algo más cortas.
+- IA: los que caminan frenan y miran al llegar al borde; el ciempiés acelera hacia Elio; el saltador salta hacia él; el cargador muestra un "!" antes de embestir y queda mareado después (momento para pisarlo); el volador se lanza en picada y vuelve; el espectro jefe embiste después de avisar.
+- Roca dibujada como piedras biseladas: cara de arriba iluminada con un borde oscuro, juntas entre piedras y base más oscura.
+
 ## 2026-12-23 — Detalles vivos en los niveles (rama detalles)
 
 - `decorArt.ts`: decoraciones animadas por mundo, dibujadas a la densidad de Elio y cambiadas por cuadros (sin rotar ni transparencias): pasto que se mece, flores, hongos que laten, raíces con bulbos de luz, gotas que caen, hilos de luz, cristales con destello, llamitas, velas, runas, faroles, válvulas.

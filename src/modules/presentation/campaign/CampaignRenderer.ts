@@ -146,11 +146,12 @@ export class CampaignRenderer {
   }
 
   private enemyPose(enemy: EnemyState, ticks: number): EnemyPose {
-    if (enemy.mode === 'shell') return 'alt';
+    if (enemy.mode === 'shell' || enemy.mode === 'alert' || enemy.mode === 'dizzy') return 'alt';
     if (enemy.kind === 'fireBug' && isBurning(enemy)) return 'alt';
     if (enemy.kind === 'dragonBoss' && enemy.mode === 'tired') return 'alt';
     if (!isTangible(enemy)) return 'alt';
-    const pace = enemy.mode === 'fly' || enemy.mode === 'swoop' ? 6 : 12;
+    const fast = ['fly', 'swoop', 'charge', 'dive'].includes(enemy.mode);
+    const pace = enemy.mode === 'idle' ? 30 : fast ? 5 : 12;
     return Math.floor((ticks + enemy.x) / pace) % 2 === 0 ? 'a' : 'b';
   }
 
@@ -187,6 +188,7 @@ export class CampaignRenderer {
       .setVisible(
         enemy.mode === 'dead' || enemy.hurtMs > 0 ? Math.floor(ticks / 3) % 2 === 1 : true,
       );
+    this.drawMood(enemy, g, ticks);
     if (enemy.boss && enemy.mode !== 'dead') {
       const x = Math.round(enemy.x);
       const y = Math.round(enemy.y);
@@ -195,6 +197,33 @@ export class CampaignRenderer {
         g.fillRect(x + enemy.width / 2 - enemy.maxHp * 3 + i * 6 - 1, y - 9, 6, 5);
         g.fillStyle(i < enemy.hp ? 0xe96b49 : 0x30354d);
         g.fillRect(x + enemy.width / 2 - enemy.maxHp * 3 + i * 6, y - 8, 4, 3);
+      }
+    }
+  }
+
+  /** A "!" when an enemy spots Elio, little stars while it is dizzy. */
+  private drawMood(enemy: EnemyState, g: Phaser.GameObjects.Graphics, ticks: number): void {
+    const cx = Math.round(enemy.x + enemy.width / 2);
+    const top = Math.round(enemy.y) - 3;
+    if (enemy.mode === 'alert') {
+      const lift = Math.min(3, Math.floor(enemy.modeMs / 60));
+      g.fillStyle(0x07070d);
+      g.fillRect(cx - 1.5, top - 6 - lift, 3, 7);
+      g.fillStyle(0xffd078);
+      g.fillRect(cx - 1, top - 5.5 - lift, 2, 3.5);
+      g.fillRect(cx - 1, top - 1.5 - lift, 2, 1.5);
+    } else if (enemy.mode === 'dizzy') {
+      const turn = Math.floor(ticks / 6) % 4;
+      const spots = [
+        [-4, 0],
+        [0, -2],
+        [4, 0],
+        [0, 1],
+      ];
+      for (const k of [0, 2]) {
+        const [ox, oy] = spots[(turn + k) % 4] ?? [0, 0];
+        g.fillStyle(0xfff0b0);
+        g.fillRect(cx + (ox ?? 0) - 0.5, top - 3 + (oy ?? 0), 1, 1);
       }
     }
   }

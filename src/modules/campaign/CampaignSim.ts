@@ -197,6 +197,7 @@ export class CampaignSim {
         stepMs,
         worldWidth: this.layout.width,
         spawnFireball: (x, y, vx) => this.spawnProjectile('fireball', x, y, vx, 110),
+        isSolid: (x, y) => this.isSolidAt(x, y),
       });
       if (!alive) {
         this.enemies.splice(i, 1);

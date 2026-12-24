@@ -30,7 +30,21 @@ export const enemyStats: Record<EnemyKind, EnemyStats> = {
   dragonBoss: { width: 36, height: 20, hp: 3, speed: 60, glow: true, boss: true },
 };
 
-export type EnemyMode = 'walk' | 'hop' | 'shell' | 'fly' | 'swoop' | 'tired' | 'rise' | 'dead';
+export type EnemyMode =
+  | 'walk'
+  | 'idle'
+  | 'alert'
+  | 'charge'
+  | 'dizzy'
+  | 'hop'
+  | 'shell'
+  | 'fly'
+  | 'dive'
+  | 'return'
+  | 'swoop'
+  | 'tired'
+  | 'rise'
+  | 'dead';
 
 export interface EnemyState {
   readonly id: string;
@@ -56,6 +70,10 @@ export interface EnemyState {
   hurtMs: number;
   volley: number;
   fireMs: number;
+  /** Time before the enemy can notice Elio and act again. */
+  cooldownMs: number;
+  targetX: number;
+  targetY: number;
 }
 
 export interface EnemyContext {
@@ -64,6 +82,8 @@ export interface EnemyContext {
   readonly stepMs: number;
   readonly worldWidth: number;
   readonly spawnFireball: (x: number, y: number, vx: number) => void;
+  /** Rock at a point, in world units; flyers stop their dive before it. */
+  readonly isSolid?: (x: number, y: number) => boolean;
 }
 
 const HOP_GRAVITY = 700;
@@ -105,6 +125,9 @@ export function createEnemy(spawn: EnemySpawn): EnemyState {
     hurtMs: 0,
     volley: 0,
     fireMs: 0,
+    cooldownMs: 600,
+    targetX: spawn.x,
+    targetY: homeY,
   };
 }
 
@@ -138,15 +161,139 @@ export function enemyRect(enemy: EnemyState): Rect {
   return { x: enemy.x, y: enemy.y, width: enemy.width, height: enemy.height };
 }
 
-function patrol(enemy: EnemyState, speed: number, dt: number): void {
+/** Moves along the walk span. Returns true when an end was reached this step. */
+function patrol(enemy: EnemyState, speed: number, dt: number): boolean {
   enemy.x += enemy.dir * speed * dt;
   const right = enemy.maxX - enemy.width;
   if (enemy.x <= enemy.minX) {
     enemy.x = enemy.minX;
     enemy.dir = 1;
-  } else if (enemy.x >= right) {
+    return true;
+  }
+  if (enemy.x >= right) {
     enemy.x = right;
     enemy.dir = -1;
+    return true;
+  }
+  return false;
+}
+
+function setMode(enemy: EnemyState, mode: EnemyMode): void {
+  enemy.mode = mode;
+  enemy.modeMs = 0;
+}
+
+/** Ground walkers stop for a moment at each end, look around, then turn. */
+function stroll(enemy: EnemyState, speed: number, dt: number, pauseMs: number): void {
+  if (enemy.mode === 'idle') {
+    if (enemy.modeMs >= pauseMs) setMode(enemy, 'walk');
+    return;
+  }
+  if (patrol(enemy, speed, dt) && pauseMs > 0) setMode(enemy, 'idle');
+}
+
+/** Elio is on the same ledge band, in front of the enemy (or right next to it). */
+function seesOnGround(enemy: EnemyState, dx: number, dy: number, range: number): boolean {
+  if (Math.abs(dy) > 28 || Math.abs(dx) > range) return false;
+  const centre = enemy.x + enemy.width / 2;
+  const inSpan = centre + dx >= enemy.minX - 8 && centre + dx <= enemy.maxX + 8;
+  return inSpan && (dx * enemy.dir >= 0 || Math.abs(dx) < 24);
+}
+
+/**
+ * Chargers see Elio, crouch for a beat (the tell), dash to the end of their
+ * ledge and stay dizzy for a moment, which is the time to stomp them.
+ */
+function stepCharger(
+  enemy: EnemyState,
+  dx: number,
+  dy: number,
+  dt: number,
+  chase: number,
+  walk: number,
+): void {
+  switch (enemy.mode) {
+    case 'alert':
+      if (enemy.modeMs >= 380) setMode(enemy, 'charge');
+      return;
+    case 'charge':
+      if (patrol(enemy, chase, dt) || enemy.modeMs >= 1600) setMode(enemy, 'dizzy');
+      return;
+    case 'dizzy':
+      if (enemy.modeMs >= 800) {
+        setMode(enemy, 'walk');
+        enemy.cooldownMs = 900;
+      }
+      return;
+    default:
+      if (enemy.cooldownMs <= 0 && seesOnGround(enemy, dx, dy, 72)) {
+        enemy.dir = dx < 0 ? -1 : 1;
+        setMode(enemy, 'alert');
+        return;
+      }
+      stroll(enemy, walk, dt, 500);
+  }
+}
+
+/**
+ * Flyers drift on their beat; when Elio passes below they stop, shake and dive
+ * at where he was, then climb back home.
+ */
+function stepFlyer(
+  enemy: EnemyState,
+  ctx: EnemyContext,
+  dx: number,
+  dy: number,
+  dt: number,
+  speed: number,
+): void {
+  switch (enemy.mode) {
+    case 'alert':
+      enemy.y = enemy.homeY + (Math.floor(enemy.modeMs / 60) % 2);
+      if (enemy.modeMs >= 420) setMode(enemy, 'dive');
+      return;
+    case 'dive': {
+      const tx = enemy.targetX - enemy.width / 2;
+      const ty = Math.min(enemy.targetY, enemy.homeY + 110);
+      const ddx = tx - enemy.x;
+      const ddy = ty - enemy.y;
+      const length = Math.hypot(ddx, ddy) || 1;
+      const step = Math.min(length, 150 * dt);
+      const nx = enemy.x + (ddx / length) * step;
+      const ny = enemy.y + (ddy / length) * step;
+      const blocked =
+        ctx.isSolid?.(nx + enemy.width / 2, ny + enemy.height) ||
+        ctx.isSolid?.(nx + 1, ny + enemy.height / 2) ||
+        ctx.isSolid?.(nx + enemy.width - 1, ny + enemy.height / 2);
+      if (!blocked) {
+        enemy.x = nx;
+        enemy.y = ny;
+      }
+      if (blocked || length < 2 || enemy.modeMs >= 1200) setMode(enemy, 'return');
+      return;
+    }
+    case 'return': {
+      const ddx = enemy.homeX - enemy.width / 2 - enemy.x;
+      const ddy = enemy.homeY - enemy.y;
+      const length = Math.hypot(ddx, ddy) || 1;
+      const step = Math.min(length, 60 * dt);
+      enemy.x += (ddx / length) * step;
+      enemy.y += (ddy / length) * step;
+      if (length < 2) {
+        setMode(enemy, 'fly');
+        enemy.cooldownMs = 2200;
+      }
+      return;
+    }
+    default:
+      patrol(enemy, speed, dt);
+      enemy.y = enemy.homeY + Math.round(Math.sin(enemy.clockMs / 260) * 6);
+      if (enemy.cooldownMs <= 0 && dy > 16 && dy < 110 && Math.abs(dx) < 44) {
+        enemy.targetX = enemy.x + enemy.width / 2 + dx;
+        enemy.targetY = enemy.y + dy;
+        enemy.dir = dx < 0 ? -1 : 1;
+        setMode(enemy, 'alert');
+      }
   }
 }
 
@@ -217,38 +364,68 @@ export function stepEnemy(enemy: EnemyState, ctx: EnemyContext): boolean {
   const stats = enemyStats[enemy.kind];
   const dx = ctx.playerX - (enemy.x + enemy.width / 2);
   const dy = ctx.playerY - (enemy.y + enemy.height / 2);
+  enemy.cooldownMs = Math.max(0, enemy.cooldownMs - ctx.stepMs);
   switch (enemy.kind) {
-    case 'hopper':
-      if (!hop(enemy, dt, 170, 1500)) patrol(enemy, stats.speed, dt);
+    case 'hopper': {
+      // Hops more often, and towards Elio, once it has seen him.
+      const sees = seesOnGround(enemy, dx, dy, 80);
+      if (sees && enemy.mode !== 'hop') enemy.dir = dx < 0 ? -1 : 1;
+      if (!hop(enemy, dt, sees ? 190 : 170, sees ? 850 : 1500)) stroll(enemy, stats.speed, dt, 300);
+      else if (enemy.mode === 'hop') patrol(enemy, stats.speed * (sees ? 2.2 : 1), dt);
       break;
+    }
     case 'heavyBoss':
       if (!hop(enemy, dt, 200, 2600)) patrol(enemy, stats.speed, dt);
       break;
     case 'chaser':
-    case 'beetleBoss': {
-      const chasing = Math.abs(dx) < 64 && Math.abs(dy) < 24;
-      if (chasing) enemy.dir = dx < 0 ? -1 : 1;
-      patrol(enemy, chasing ? (stats.chase ?? stats.speed) : stats.speed, dt);
+    case 'beetleBoss':
+      stepCharger(enemy, dx, dy, dt, stats.chase ?? stats.speed * 2, stats.speed);
+      break;
+    case 'crawler': {
+      // Scuttles faster towards Elio when he is close on its ledge.
+      const near = enemy.mode !== 'idle' && seesOnGround(enemy, dx, dy, 56);
+      if (near) enemy.dir = dx < 0 ? -1 : 1;
+      stroll(enemy, near ? stats.speed * 1.7 : stats.speed, dt, 600);
+      break;
+    }
+    case 'armored':
+    case 'heavy': {
+      // Turns to face Elio and pushes forward slowly, shield first.
+      if (seesOnGround(enemy, dx, dy, 88) && Math.abs(dx) > 6) enemy.dir = dx < 0 ? -1 : 1;
+      stroll(enemy, stats.speed, dt, 700);
       break;
     }
     case 'snail':
       if (enemy.mode === 'shell') {
-        if (enemy.modeMs >= 2000) {
-          enemy.mode = 'walk';
-          enemy.modeMs = 0;
-        }
+        if (enemy.modeMs >= 2000) setMode(enemy, 'walk');
       } else {
-        patrol(enemy, stats.speed, dt);
+        stroll(enemy, stats.speed, dt, 900);
       }
       break;
     case 'flyer':
+      stepFlyer(enemy, ctx, dx, dy, dt, stats.speed);
+      break;
     case 'ethereal':
+      // Drifts towards Elio while it is solid, away from home only a little.
+      if (Math.abs(dx) < 90 && Math.abs(dy) < 70 && isTangible(enemy)) enemy.dir = dx < 0 ? -1 : 1;
       patrol(enemy, stats.speed, dt);
       enemy.y = enemy.homeY + Math.round(Math.sin(enemy.clockMs / 260) * 6);
       break;
     case 'wraithBoss': {
-      if (Math.abs(dx) > 4) enemy.dir = dx < 0 ? -1 : 1;
-      patrol(enemy, stats.speed, dt);
+      if (enemy.mode === 'alert') {
+        if (enemy.modeMs >= 500) setMode(enemy, 'charge');
+      } else if (enemy.mode === 'charge') {
+        patrol(enemy, 110, dt);
+        if (enemy.modeMs >= 600) {
+          setMode(enemy, 'fly');
+          enemy.cooldownMs = 2600;
+        }
+      } else {
+        if (Math.abs(dx) > 4) enemy.dir = dx < 0 ? -1 : 1;
+        patrol(enemy, stats.speed, dt);
+        if (enemy.cooldownMs <= 0 && Math.abs(dy) < 40 && isTangible(enemy))
+          setMode(enemy, 'alert');
+      }
       enemy.y = enemy.homeY + Math.round(Math.sin(enemy.clockMs / 400) * 10);
       break;
     }
@@ -256,7 +433,7 @@ export function stepEnemy(enemy: EnemyState, ctx: EnemyContext): boolean {
       stepDragon(enemy, ctx, dt);
       break;
     default:
-      patrol(enemy, stats.speed, dt);
+      stroll(enemy, stats.speed, dt, 600);
   }
   return true;
 }
